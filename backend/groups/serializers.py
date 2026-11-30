@@ -65,3 +65,12 @@ class UserSeriializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "full_name", "phone_number", "cin", "role", "date_joined"]
+
+class RespondToGroupDistributionSerializer(serializers.Serializer):
+    accept = serializers.BooleanField()
+
+    rejection_reason = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        allow_null=True
+    )

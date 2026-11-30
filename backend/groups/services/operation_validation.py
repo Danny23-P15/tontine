@@ -575,11 +575,7 @@ def execute_group_deletion(operation: Operation) -> None:
 
 
 def execute_transaction(operation: Operation) -> bool:
-    """
-    Exécute le transfert. Retourne True UNIQUEMENT si l'argent a réellement
-    bougé (c'est ce booléen, et tx.executed_at, qui font foi pour le justificatif).
-    Idempotent : un second appel sur la même opération ne fait rien.
-    """
+    
     with transaction.atomic():
         # Verrou ligne : les exécutions concurrentes passent une par une
         Operation.objects.select_for_update().get(pk=operation.pk)
@@ -646,6 +642,7 @@ def execute_transaction(operation: Operation) -> bool:
         tx_id = tx.pk
         transaction.on_commit(lambda: generate_receipt(tx_id))
         return True
+
 
 def respond_to_transaction_request(
     *,

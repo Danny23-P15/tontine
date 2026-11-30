@@ -16,6 +16,8 @@ urlpatterns = [
     path("operations/initiated/", MyInitiatedOperationsAPIView.as_view()),
     path("operations/cancel/", CancelOperationAPIView.as_view()),
     path("operations/history/<str:reference>/",OperationHistoryDetailAPIView.as_view(),name="operation-history-detail"),
+    path("groups/<int:group_id>/distribution/request/",RequestGroupDistributionAPIView.as_view()),
+    path("operations/<str:reference>/distribution/respond/",RespondToGroupDistributionAPIView.as_view()),
 
     path("operations/<str:reference>/", OperationDetailAPIView.as_view(), name="operation-detail"),
     path("operations/<str:reference>/receipt/", OperationReceiptAPIView.as_view(), name="operation-receipt"),
@@ -32,4 +34,6 @@ urlpatterns = [
     # path("groups/<int:group_id>/transactions/<int:transaction_id>/", TransactionDetailAPIView.as_view()),
     path("groups/can-create/", CanCreateGroupAPIView.as_view(), name="can-create-group"),
     path("groups/validator-suggestions/", ValidatorSuggestionsAPIView.as_view(), name="validator-suggestions"),
+
+
 ]

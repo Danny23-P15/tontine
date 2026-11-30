@@ -202,7 +202,7 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 
 EMAIL_HOST_USER = 'dannyandrinirina@gmail.com'
-EMAIL_HOST_PASSWORD = 'xlzv gxbt hmne juup'    
+EMAIL_HOST_PASSWORD = 'faun ekfe llif ciwl'    
 
 DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
 

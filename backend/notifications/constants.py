@@ -32,5 +32,12 @@ class OperationEvent(str, Enum):
     TRANSACTION_REJECTED = "transaction_rejected"
     TRANSACTION_EXECUTED = "transaction_executed"
 
+    # Distribution du solde
+    DISTRIBUTION_REQUESTED = "distribution_requested"
+    DISTRIBUTION_REJECTED = "distribution_rejected"
+    DISTRIBUTION_COMPLETED = "distribution_completed"
+    DISTRIBUTION_EXPIRED = "distribution_expired"
+    DISTRIBUTION_VALIDATION_RECORDED = "distribution_validation_recorded"
+
     #Superadmin
     ADMIN_OVERRIDE = "admin_override"

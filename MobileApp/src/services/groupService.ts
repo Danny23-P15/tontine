@@ -45,12 +45,12 @@ export const requestAddValidator = async (
 
 export const requestRemoveValidator = async (
   group_id: number,
-  validator_id: number
+  validator_phone: string
 ) => {
   const response = await api.post(
     `groups/${group_id}/remove-validator/`,
     {
-      validator_phone_number: validator_id,
+      validator_phone_number: validator_phone,
     }
   );
 

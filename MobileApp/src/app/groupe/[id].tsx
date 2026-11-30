@@ -27,6 +27,7 @@ import {
   searchValidators,
   type ValidatorSuggestion,
 } from '../../services/validatorService';
+import { requestGroupDistribution } from '../../services/distributionService';
 
 type Member = {
   full_name: string;
@@ -48,6 +49,11 @@ type GroupDetail = {
   members: Member[];
   pending_deletion: boolean;
   has_pending_operations: boolean;
+};
+
+type GroupBalance = {
+  balance: string;
+  group_name: string;
 };
 
 type ManageTab = 'add' | 'remove';
@@ -79,10 +85,12 @@ export default function GroupDetailScreen() {
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [distributionLoading, setDistributionLoading] = useState(false);
 
   // Solde
   const [balanceModalVisible, setBalanceModalVisible] = useState(false);
-  const [groupBalance, setGroupBalance] = useState<unknown>(null);
+  const [groupBalance, setGroupBalance] =
+    useState<GroupBalance | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [balanceError, setBalanceError] = useState('');
 
@@ -127,6 +135,76 @@ export default function GroupDetailScreen() {
   const openBalanceModal = () => {
     setBalanceModalVisible(true);
     loadGroupBalance();
+  };
+
+  const loadGroup = async () => {
+    if (!id) {
+      setError('Identifiant du groupe introuvable.');
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+
+      const groupId = Number(id);
+      const data = await getGroupDetail(groupId);
+      setGroup(data);
+
+      const balanceData = await getGroupBalance(groupId);
+      setGroupBalance(balanceData);
+    } catch (err) {
+      console.error('Erreur de chargement du groupe :', err);
+      setError(
+        'Impossible de charger les détails du groupe. Vérifie ta connexion.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRequestDistribution = () => {
+    Alert.alert(
+      'Confirmer la distribution',
+      'Voulez-vous vraiment demander la distribution du solde entre les membres du groupe ? Cette opération nécessitera l’approbation du quorum.',
+      [
+        {
+          text: 'Annuler',
+          style: 'cancel',
+        },
+        {
+          text: 'Confirmer',
+          onPress: async () => {
+            try {
+              setDistributionLoading(true);
+
+              const response = await requestGroupDistribution(Number(id));
+
+              Alert.alert(
+                'Demande envoyée',
+                response.message ||
+                  'La demande de distribution a été créée avec succès.'
+              );
+
+              setBalanceModalVisible(false);
+              await loadGroup();
+            } catch (error: any) {
+              console.error('Erreur de demande de distribution :', error);
+
+              Alert.alert(
+                'Erreur',
+                error.response?.data?.error ||
+                  error.response?.data?.detail ||
+                  'Impossible de demander la distribution du solde.'
+              );
+            } finally {
+              setDistributionLoading(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const openManage = () => {
@@ -279,7 +357,7 @@ export default function GroupDetailScreen() {
 useEffect(() => {
     let active = true;
 
-    const loadGroup = async () => {
+    const loadInitialGroup = async () => {
       if (!id) {
         if (!active) return;
         setError('Identifiant du groupe introuvable.');
@@ -291,9 +369,14 @@ useEffect(() => {
         setLoading(true);
         setError('');
 
-        const data = await getGroupDetail(Number(id));
+        const groupId = Number(id);
+        const data = await getGroupDetail(groupId);
         if (!active) return;
         setGroup(data);
+
+        const balanceData = await getGroupBalance(groupId);
+        if (!active) return;
+        setGroupBalance(balanceData);
       } catch (err) {
         if (!active) return;
         console.error('Erreur de chargement du groupe :', err);
@@ -307,7 +390,7 @@ useEffect(() => {
       }
     };
 
-    void loadGroup();
+    void loadInitialGroup();
 
     return () => {
       active = false;
@@ -324,15 +407,17 @@ useEffect(() => {
       !addingValidator &&
       selectedValidator?.phone_number !== query;
 
-    if (!shouldSearch) {
-      setValidatorSuggestions([]);
-      setValidatorSearchError('');
-      setSearchingValidators(false);
-    } else {
-      setValidatorSuggestions([]);
-      setValidatorSearchError('');
-      setSearchingValidators(true);
-    }
+    const resetTimer = setTimeout(() => {
+      if (!shouldSearch) {
+        setValidatorSuggestions([]);
+        setValidatorSearchError('');
+        setSearchingValidators(false);
+      } else {
+        setValidatorSuggestions([]);
+        setValidatorSearchError('');
+        setSearchingValidators(true);
+      }
+    }, 0);
 
     const timer = setTimeout(async () => {
       if (!shouldSearch) return;
@@ -366,6 +451,7 @@ useEffect(() => {
 
     return () => {
       active = false;
+      clearTimeout(resetTimer);
       clearTimeout(timer);
     };
   }, [
@@ -938,6 +1024,31 @@ useEffect(() => {
             ) : (
               <BalanceDetails balance={groupBalance} />
             )}
+
+            {!balanceLoading &&
+              !balanceError &&
+              group &&
+              group.me.role === 'INITIATOR' &&
+              group.is_active &&
+              groupBalance !== null &&
+              Number(groupBalance.balance) > 0 && (
+                <Pressable
+                  style={[
+                    styles.darkButton,
+                    distributionLoading && styles.disabled,
+                  ]}
+                  onPress={handleRequestDistribution}
+                  disabled={distributionLoading}
+                >
+                  {distributionLoading ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.darkButtonText}>
+                      Distribuer le solde
+                    </Text>
+                  )}
+                </Pressable>
+              )}
 
             <Pressable
               style={styles.closeButton}

@@ -207,4 +207,63 @@ OPERATION_NOTIFICATION_MAP = {
         "actionable": False,
     },
 
+        # =========================
+    # 💰 DISTRIBUTION DU SOLDE
+    # =========================
+
+    OperationEvent.DISTRIBUTION_REQUESTED: {
+        "source_type": NotificationSourceType.OPERATION,
+        "recipients": ["validators"],
+        "title": "Demande de distribution du solde",
+        "message": (
+            "Une demande de distribution du solde de {amount} Ar "
+            "a été initiée pour le groupe « {group_name} »."
+        ),
+        "actionable": True,
+    },
+
+    OperationEvent.DISTRIBUTION_VALIDATION_RECORDED: {
+        "source_type": NotificationSourceType.OPERATION,
+        "recipients": ["initiator"],
+        "title": "Réponse enregistrée",
+        "message": (
+            "{validator_phone} a répondu à la demande de distribution "
+            "du solde du groupe « {group_name} »."
+        ),
+        "actionable": False,
+    },
+
+    OperationEvent.DISTRIBUTION_REJECTED: {
+        "source_type": NotificationSourceType.OPERATION,
+        "recipients": ["initiator", "validators"],
+        "title": "Distribution refusée",
+        "message": (
+            "La demande de distribution du solde du groupe "
+            "« {group_name} » a été refusée."
+        ),
+        "actionable": False,
+    },
+
+    OperationEvent.DISTRIBUTION_COMPLETED: {
+        "source_type": NotificationSourceType.OPERATION,
+        "recipients": ["initiator", "validators"],
+        "title": "Distribution terminée",
+        "message": (
+            "La distribution de {amount} Ar du groupe "
+            "« {group_name} » a été effectuée avec succès."
+        ),
+        "actionable": False,
+    },
+
+    OperationEvent.DISTRIBUTION_EXPIRED: {
+        "source_type": NotificationSourceType.OPERATION,
+        "recipients": ["initiator", "validators"],
+        "title": "Demande expirée",
+        "message": (
+            "La demande de distribution du solde du groupe "
+            "« {group_name} » a expiré."
+        ),
+        "actionable": False,
+    },
+
 }

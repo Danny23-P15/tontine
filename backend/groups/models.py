@@ -190,6 +190,7 @@ class OperationType(models.TextChoices):
     REMOVE_VALIDATOR = "REMOVE_VALIDATOR", "Remove validator"
     DELETE_GROUP = "DELETE_GROUP", "Delete group"
     TRANSACTION = "TRANSACTION", "Transaction"
+    DISTRIBUTION = "DISTRIBUTION", "Distribution du solde"
 
 class Operation(models.Model):
 
@@ -341,6 +342,15 @@ class Account(models.Model):
     owner_group = models.ForeignKey("ValidationGroup", null=True, blank=True, on_delete=models.CASCADE)
     balance = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     is_active = models.BooleanField(default=True)
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner_type", "owner_phone_number"],
+                condition=models.Q(owner_type="USER"),
+                name="unique_user_account"
+            )
+        ]
+
 
 class Transaction(models.Model):
     operation = models.OneToOneField(
@@ -475,3 +485,126 @@ class TemporaryAddValidator(models.Model):
         return self.expires_at < timezone.now()
 
 # //Transaction
+
+
+
+class DistributionStatus(models.TextChoices):
+    PENDING = "PENDING", "En attente"
+    APPROVED = "APPROVED", "Approuvée"
+    COMPLETED = "COMPLETED", "Terminée"
+    REJECTED = "REJECTED", "Refusée"
+    FAILED = "FAILED", "Échec"
+
+
+class DistributionBeneficiaryRole(models.TextChoices):
+    INITIATOR = "INITIATOR", "Initiateur"
+    VALIDATOR = "VALIDATOR", "Validateur"
+
+
+class GroupDistribution(models.Model):
+
+    # Opération de suppression concernée
+    operation = models.OneToOneField(
+        Operation,
+        on_delete=models.PROTECT,
+        related_name="distribution"
+    )
+
+    # Compte du groupe qui sera débité
+    source_account = models.ForeignKey(
+        Account,
+        on_delete=models.PROTECT,
+        related_name="group_distributions"
+    )
+
+    # Montant total à distribuer
+    total_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    # Nombre de bénéficiaires
+    beneficiaries_count = models.PositiveIntegerField()
+
+    # État de la distribution
+    status = models.CharField(
+        max_length=15,
+        choices=DistributionStatus.choices,
+        default=DistributionStatus.PENDING
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    executed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"Distribution #{self.pk} - {self.status}"
+
+
+class GroupDistributionShare(models.Model):
+
+    # Distribution concernée
+    distribution = models.ForeignKey(
+        GroupDistribution,
+        on_delete=models.PROTECT,
+        related_name="shares"
+    )
+
+    # Identité du bénéficiaire
+    beneficiary_phone_number = models.CharField(
+        max_length=20
+    )
+
+    # Rôle du bénéficiaire au moment de la distribution
+    beneficiary_role = models.CharField(
+        max_length=10,
+        choices=DistributionBeneficiaryRole.choices
+    )
+
+    # Montant attribué
+    amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2
+    )
+
+    # Compte qui recevra l'argent
+    credited_account = models.ForeignKey(
+        Account,
+        on_delete=models.PROTECT,
+        related_name="received_group_distributions",
+        null=True,
+        blank=True
+    )
+
+    executed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "distribution",
+                    "beneficiary_phone_number"
+                ],
+                name="unique_distribution_beneficiary"
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.beneficiary_phone_number} - "
+            f"{self.amount}"
+        )
+
+class DistributionStatus(models.TextChoices):
+    PENDING = "PENDING", "En attente"
+    APPROVED = "APPROVED", "Approuvée"
+    COMPLETED = "COMPLETED", "Terminée"
+    REJECTED = "REJECTED", "Refusée"
+    FAILED = "FAILED", "Échec"
+    EXPIRED = "EXPIRED", "Expirée"

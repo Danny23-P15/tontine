@@ -88,7 +88,8 @@ def notify_operation_status(
                 phones = GroupMembership.objects.filter(
                     group=group,
                     role=GroupRole.VALIDATOR,
-                    left_at__isnull=True
+                    left_at__isnull=True,
+                    is_active=True
                 ).values_list("phone_number", flat=True)
                 recipients.update(phones)
 
@@ -138,4 +139,3 @@ def notify_operation_status(
         )
 
 
-# 

@@ -12,6 +12,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from notifications.services.email_service import send_templated_email
 from datetime import datetime, timedelta, timezone as dt_timezone
+from groups.services.distribution import prepare_group_distribution
 
 User = get_user_model()
 
@@ -385,17 +386,28 @@ def create_delete_group_operation(
     return True, operation
 
 
+
+
+from django.db import transaction
+
+
+@transaction.atomic
 def request_delete_group(*, group: ValidationGroup, initiator_phone: str):
 
-    # 1️⃣ Vérifier initiateur
-    if group.initiator_phone_number != initiator_phone:
-        return False, "Seul l’initiateur peut supprimer le groupe"
+    # 1. Verrouiller le groupe
+    group = ValidationGroup.objects.select_for_update().get(
+        pk=group.pk
+    )
 
-    # 2️⃣ Vérifier groupe actif
+    # 2. Vérifier l'initiateur
+    if group.initiator_phone_number != initiator_phone:
+        return False, "Seul l'initiateur peut supprimer le groupe"
+
+    # 3. Vérifier que le groupe est actif
     if not group.is_active:
         return False, "Le groupe est déjà inactif"
 
-    # 3️⃣ Empêcher si opération en cours
+    # 4. Vérifier qu'aucune opération n'est en cours
     pending_exists = Operation.objects.filter(
         group=group,
         status=OperationStatus.PENDING
@@ -404,7 +416,32 @@ def request_delete_group(*, group: ValidationGroup, initiator_phone: str):
     if pending_exists:
         return False, "Une opération est déjà en cours sur ce groupe"
 
-    # 4️⃣ Créer l’opération
+    # 5. Vérifier le compte financier du groupe
+    try:
+        group_account = Account.objects.select_for_update().get(
+            owner_type="GROUP",
+            owner_group=group,
+            is_active=True
+        )
+    except Account.DoesNotExist:
+        return False, "Le compte financier du groupe est introuvable"
+
+    # 6. Vérifier le solde
+    if group_account.balance > 0:
+        return False, (
+            "Impossible de supprimer le groupe : "
+            "son solde est encore positif. "
+            "Veuillez d'abord demander la distribution du solde."
+        )
+
+    if group_account.balance < 0:
+        return False, (
+            "Impossible de supprimer le groupe : "
+            "son solde est négatif. "
+            "Une vérification financière est nécessaire."
+        )
+
+    # 7. Créer l'opération de suppression
     operation = Operation.objects.create(
         group=group,
         operation_type=OperationType.DELETE_GROUP,
@@ -415,11 +452,12 @@ def request_delete_group(*, group: ValidationGroup, initiator_phone: str):
         expires_at=calculate_operation_expiration(days=1)
     )
 
-    # 5️⃣ Créer validations
+    # 8. Créer les validations des validateurs actifs
     validators = GroupMembership.objects.filter(
         group=group,
         role=GroupRole.VALIDATOR,
-        left_at__isnull=True
+        left_at__isnull=True,
+        is_active=True
     )
 
     for v in validators:
@@ -429,14 +467,13 @@ def request_delete_group(*, group: ValidationGroup, initiator_phone: str):
             validation_reference=f"VAL-{uuid.uuid4().hex[:8]}"
         )
 
-    # 6️⃣ Notifier
+    # 9. Envoyer les notifications
     notify_operation_status(
         source=operation,
         event=OperationEvent.DELETE_GROUP_REQUESTED
     )
 
     return True, "Demande de suppression envoyée"
-
 
 def cancel_operation(operation: Operation, user_phone: str) -> tuple[bool, str | None]:
 
