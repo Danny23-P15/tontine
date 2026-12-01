@@ -608,3 +608,80 @@ class DistributionStatus(models.TextChoices):
     REJECTED = "REJECTED", "Refusée"
     FAILED = "FAILED", "Échec"
     EXPIRED = "EXPIRED", "Expirée"
+
+
+class SecurityAlert(models.Model):
+
+    class AlertType(models.TextChoices):
+        HIGH_TRANSACTION_AMOUNT = "HIGH_TRANSACTION_AMOUNT", "Montant inhabituellement élevé"
+        HIGH_BALANCE_USAGE = "HIGH_BALANCE_USAGE", "Utilisation importante du solde"
+        REPEATED_REQUESTS = "REPEATED_REQUESTS", "Demandes répétées"
+        SYSTEMATIC_REFUSALS = "SYSTEMATIC_REFUSALS", "Refus systématiques"
+        REPEATED_ATTEMPTS = "REPEATED_ATTEMPTS", "Tentatives répétées après un refus"
+
+    class Severity(models.TextChoices):
+        LOW = "LOW", "Faible"
+        MEDIUM = "MEDIUM", "Moyenne"
+        HIGH = "HIGH", "Élevée"
+
+    class Status(models.TextChoices):
+        OPEN = "OPEN", "À traiter"
+        REVIEWED = "REVIEWED", "Examinée"
+        RESOLVED = "RESOLVED", "Résolue"
+
+    group = models.ForeignKey(
+        ValidationGroup,
+        on_delete=models.CASCADE,
+        related_name="security_alerts"
+    )
+
+    operation = models.ForeignKey(
+        Operation,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="security_alerts"
+    )
+
+    user_phone_number = models.CharField(
+        max_length=40,
+        null=True,
+        blank=True,
+        db_index=True
+    )
+
+    alert_type = models.CharField(
+        max_length=40,
+        choices=AlertType.choices
+    )
+
+    severity = models.CharField(
+        max_length=10,
+        choices=Severity.choices,
+        default=Severity.MEDIUM
+    )
+
+    title = models.CharField(max_length=150)
+
+    description = models.TextField()
+
+    details = models.JSONField(
+        null=True,
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=Status.choices,
+        default=Status.OPEN
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"{self.get_alert_type_display()} - {self.group.group_name}"

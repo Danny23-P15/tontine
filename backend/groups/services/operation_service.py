@@ -6,6 +6,7 @@ from django.db import transaction
 from groups.services.group_rules import *
 from groups.models import Operation, OperationType, OperationStatus, GroupMembership, GroupRole, OperationValidation, ValidationStatus
 import uuid
+from groups.services.security_detection import detect_financial_anomalies
 from notifications.services.operation_notifications import notify_operation_status
 from notifications.constants import OperationEvent
 from django.contrib.auth import get_user_model
@@ -30,6 +31,8 @@ from groups.models import (
 from groups.utils import generate_reference  # on va la créer juste après
 from groups.services.group_rules import can_add_validator, can_remove_validator
 from groups.services.group_rules import can_delete_group
+from django.db import transaction
+
 
 import uuid
 
@@ -388,9 +391,6 @@ def create_delete_group_operation(
 
 
 
-from django.db import transaction
-
-
 @transaction.atomic
 def request_delete_group(*, group: ValidationGroup, initiator_phone: str):
 
@@ -525,13 +525,13 @@ def request_transaction(
         return False, "Veuillez fournir une raison valide pour la transaction"
 
     # ✅ Règles métier spécifiques
-    allowed, reason = can_request_transaction(
+    allowed, rejection_message = can_request_transaction(
         group=group,
         amount=amount
     )
 
     if not allowed:
-        return False, reason
+        return False, rejection_message
 
     with transaction.atomic():
 
@@ -550,12 +550,31 @@ def request_transaction(
         )
 
         # Créer l'objet Transaction
-        Transaction.objects.create(
+        tx = Transaction.objects.create(
             operation=operation,
             recipient_phone_number=recipient_phone,
             amount=amount,
             reason=reason,
             reference=f"TXN-{uuid.uuid4().hex[:8]}"
+        )
+
+        # Valeur par défaut
+        group_balance_at_request = None
+
+        # Récupérer le compte du groupe
+        group_account = Account.objects.filter(
+            owner_type="GROUP",
+            owner_group=group,
+            is_active=True
+        ).first()
+
+        if group_account:
+            group_balance_at_request = group_account.balance
+
+        # Détecter les anomalies financières
+        detect_financial_anomalies(
+            tx=tx,
+            group_balance_at_request=group_balance_at_request
         )
 
         validators = group.memberships.filter(
@@ -603,3 +622,5 @@ def request_transaction(
 
 
     return True, "Demande de transaction envoyée pour validation"
+
+

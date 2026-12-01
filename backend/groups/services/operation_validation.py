@@ -1,4 +1,5 @@
 from django.utils import timezone
+from groups.services.security_detection import detect_financial_anomalies
 from notifications.services.operation_notifications import notify_operation_status
 from notifications.constants import OperationEvent
 from django.db import transaction
@@ -612,6 +613,11 @@ def execute_transaction(operation: Operation) -> bool:
 
         if group_account.balance < tx.amount:
             return reject()
+
+        group_balance_before = group_account.balance
+
+        transaction.on_commit(lambda: generate_receipt(tx_id))
+
 
         recipient_account, _ = Account.objects.get_or_create(
             owner_type="USER",
