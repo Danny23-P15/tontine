@@ -45,6 +45,7 @@ from groups.services import (
     operation_validation as ov,
 )
 from groups.services.group_rules import can_add_validator_to_temp_group
+from groups.services.security_detection import get_security_alert_detail, get_security_alerts
 
 
 create_group_request = gc.create_group_request
@@ -1462,4 +1463,71 @@ def get_target_validators(operation):
     target = get_target_validator(operation)
     return [target] if target is not None else []
 
+class SecurityAlertListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
 
+    def get(self, request):
+        alerts = get_security_alerts(request.user)
+    
+        data = [
+            {
+                "id": alert.id,
+                "group_id": alert.group.id,
+                "group_name": alert.group.group_name,
+                "operation_reference": (
+                    alert.operation.reference
+                    if alert.operation else None
+                ),
+                "alert_type": alert.alert_type,
+                "severity": alert.severity,
+                "title": alert.title,
+                "description": alert.description,
+                "details": alert.details,
+                "status": alert.status,
+                "created_at": alert.created_at,
+            }
+            for alert in alerts
+        ]
+
+        return Response(
+            {
+                "count": len(data),
+                "results": data
+            },
+            status=status.HTTP_200_OK
+        )
+
+class SecurityAlertDetailAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, alert_id):
+        alert = get_security_alert_detail(
+            user=request.user,
+            alert_id=alert_id
+        )
+
+        if not alert:
+            return Response(
+                {"detail": "Alerte introuvable."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        data = {
+            "id": alert.id,
+            "group_id": alert.group.id,
+            "group_name": alert.group.group_name,
+            "operation_reference": (
+                alert.operation.reference
+                if alert.operation else None
+            ),
+            "alert_type": alert.alert_type,
+            "severity": alert.severity,
+            "title": alert.title,
+            "description": alert.description,
+            "details": alert.details,
+            "status": alert.status,
+            "created_at": alert.created_at,
+            "reviewed_at": alert.reviewed_at,
+        }
+
+        return Response(data, status=status.HTTP_200_OK)

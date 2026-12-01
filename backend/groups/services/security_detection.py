@@ -13,31 +13,24 @@ from groups.models import GroupMembership, GroupRole
 User = get_user_model()
 
 
-def get_security_alert_recipients(group):
-    recipients = {
-        group.initiator_phone_number
-    }
+def get_security_alerts(user):
+    phone_number = user.phone_number
 
-    # Récupérer les validateurs actifs du groupe
-    validators = GroupMembership.objects.filter(
-        group=group,
-        role=GroupRole.VALIDATOR,
+    # Récupérer les groupes auxquels l'utilisateur appartient
+    memberships = GroupMembership.objects.filter(
+        phone_number=phone_number,
         is_active=True,
         left_at__isnull=True
-    ).values_list("phone_number", flat=True)
+    )
 
-    recipients.update(validators)
+    group_ids = memberships.values_list("group_id", flat=True)
 
-    # Récupérer les administrateurs actifs
-    admins = User.objects.filter(
-        is_staff=True,
-        is_active=True
-    ).values_list("phone_number", flat=True)
+    # Récupérer uniquement les alertes de ces groupes
+    alerts = SecurityAlert.objects.filter(
+        group_id__in=group_ids
+    ).select_related("group", "operation").order_by("-created_at")
 
-    recipients.update(admins)
-
-    return recipients
-
+    return alerts
 
 def detect_financial_anomalies(tx, group_balance_at_request):
     """
@@ -146,5 +139,45 @@ def detect_financial_anomalies(tx, group_balance_at_request):
         )
 
         return 0
-    
-            
+
+def get_security_alerts(user):
+    phone_number = user.phone_number
+
+    memberships = GroupMembership.objects.filter(
+        phone_number=phone_number,
+        is_active=True,
+        left_at__isnull=True
+    )
+
+    group_ids = memberships.values_list("group_id", flat=True)
+
+    alerts = SecurityAlert.objects.filter(
+        group_id__in=group_ids
+    ).select_related(
+        "group", "operation"
+    ).order_by("-created_at")
+
+    return alerts
+
+
+def get_security_alert_detail(user, alert_id):
+    phone_number = user.phone_number
+
+    # Vérifier que l'utilisateur appartient au groupe
+    memberships = GroupMembership.objects.filter(
+        phone_number=phone_number,
+        is_active=True,
+        left_at__isnull=True
+    )
+
+    group_ids = memberships.values_list("group_id", flat=True)
+
+    # Récupérer uniquement une alerte accessible
+    alert = SecurityAlert.objects.filter(
+        id=alert_id,
+        group_id__in=group_ids
+    ).select_related(
+        "group", "operation"
+    ).first()
+
+    return alert

@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 
+import { requestGroupDistribution } from '../../services/distributionService';
 import { getGroupDetail } from '../../services/groupDetailService';
 import {
   getGroupBalance,
@@ -27,7 +28,6 @@ import {
   searchValidators,
   type ValidatorSuggestion,
 } from '../../services/validatorService';
-import { requestGroupDistribution } from '../../services/distributionService';
 
 type Member = {
   full_name: string;

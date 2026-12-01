@@ -18,6 +18,9 @@ urlpatterns = [
     path("operations/history/<str:reference>/",OperationHistoryDetailAPIView.as_view(),name="operation-history-detail"),
     path("groups/<int:group_id>/distribution/request/",RequestGroupDistributionAPIView.as_view()),
     path("operations/<str:reference>/distribution/respond/",RespondToGroupDistributionAPIView.as_view()),
+    path("security-alerts/",SecurityAlertListAPIView.as_view(),name="security-alert-list"),
+
+    path("security-alerts/<int:alert_id>/",SecurityAlertDetailAPIView.as_view(),name="security-alert-detail"),
 
     path("operations/<str:reference>/", OperationDetailAPIView.as_view(), name="operation-detail"),
     path("operations/<str:reference>/receipt/", OperationReceiptAPIView.as_view(), name="operation-receipt"),

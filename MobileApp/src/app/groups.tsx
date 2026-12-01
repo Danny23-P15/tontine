@@ -133,6 +133,14 @@ useEffect(() => {
           <Text style={styles.greeting}>BONJOUR</Text>
           <View style={styles.heroActions}>
             <Pressable
+              onPress={() => router.push('/security-alerts')}
+              accessibilityRole="button"
+              accessibilityLabel="Ouvrir les alertes de sécurité"
+              hitSlop={8}
+            >
+              <Ionicons name="shield-outline" size={22} color="#3f4a1f" />
+            </Pressable>
+            <Pressable
               onPress={() => router.push('/inbox')}
               accessibilityRole="button"
               accessibilityLabel="Ouvrir la boîte de réception"
