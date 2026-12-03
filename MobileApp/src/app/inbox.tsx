@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,12 +13,21 @@ import {
 
 import { getNotificationInbox } from '../services/notificationService';
 
+// StyleSheet.create
+
 type NotificationItem = {
   id: number;
   title: string;
   message: string;
   created_at: string;
   source_type: string;
+  action_type: string;
+  awaiting_response: boolean;
+  payload: {
+    operation_reference?: string;
+    temp_group_id?: number;
+    group_id?: number;
+  } | null;
 };
 
 type InboxResponse = {
@@ -103,20 +112,40 @@ export default function InboxScreen() {
     }
   }, []);
 
-useEffect(() => {
-  let isMounted = true;
+useFocusEffect(
+  useCallback(() => {
+    void loadNotifications(true);
+  }, [loadNotifications])
+);
+//   const fetchNotifications = async () => {
+//     if (!isMounted) return;
+//     await loadNotifications();
+//   };
 
-  const fetchNotifications = async () => {
-    if (!isMounted) return;
-    await loadNotifications();
-  };
+//   void fetchNotifications();
 
-  void fetchNotifications();
+//   return () => {
+//     isMounted = false;
+//   };
+// }, [loadNotifications]);
 
-  return () => {
-    isMounted = false;
-  };
-}, [loadNotifications]);
+const openNotification = (item: NotificationItem) => {
+  if (!item.awaiting_response) return;
+
+  const reference = item.payload?.operation_reference;
+
+  if (item.action_type === 'VALIDATE_OPERATION' && reference) {
+    router.push({
+      pathname: '/pending-request/[reference]',
+      params: { reference },
+    });
+    return;
+  }
+
+  if (item.action_type === 'VALIDATE_GROUP_CREATION') {
+    router.push('/pendingoperation');
+  }
+};
 
   const renderNotification = ({
     item,
@@ -129,26 +158,33 @@ useEffect(() => {
     const isFirst = index === 0;
     const isLast = index === notifications.length - 1;
 
-    return (
-      <View
-        style={[
-          styles.row,
-          isFirst && styles.rowFirst,
-          isLast && styles.rowLast,
-          !isLast && styles.rowBorder,
-        ]}
-      >
-        <View style={[styles.iconBox, { backgroundColor: color.bg }]}>
-          <Ionicons name={getSourceIcon(item.source_type)} size={22} color={color.fg} />
-        </View>
+return (
+  <Pressable
+    onPress={() => openNotification(item)}
+    disabled={!item.awaiting_response}
+    style={({ pressed }) => [
+      styles.row,
+      isFirst && styles.rowFirst,
+      isLast && styles.rowLast,
+      !isLast && styles.rowBorder,
+      pressed && item.awaiting_response && { opacity: 0.75 },
+    ]}
+    accessibilityRole={item.awaiting_response ? 'button' : undefined}
+  >
+    <View style={[styles.iconBox, { backgroundColor: color.bg }]}>
+      <Ionicons name={getSourceIcon(item.source_type)} size={22} color={color.fg} />
+    </View>
 
-        <View style={styles.rowBody}>
-          <Text style={styles.title}>{item.title}</Text>
-          <Text style={styles.message}>{item.message}</Text>
-          <Text style={styles.date}>{formatRelativeDate(item.created_at)}</Text>
-        </View>
-      </View>
-    );
+    <View style={styles.rowBody}>
+      <Text style={styles.title}>{item.title}</Text>
+      <Text style={styles.message}>{item.message}</Text>
+      {item.awaiting_response && (
+        <Text style={styles.actionHint}>Réponse attendue →</Text>
+      )}
+      <Text style={styles.date}>{formatRelativeDate(item.created_at)}</Text>
+    </View>
+  </Pressable>
+);
   };
 
   const countLabel =
@@ -256,6 +292,7 @@ useEffect(() => {
 }
 
 const styles = StyleSheet.create({
+  actionHint: { fontSize: 13, fontWeight: '600', color: '#4d7c0f', marginTop: 8 },
   container: { flex: 1, backgroundColor: BG },
   center: {
     flex: 1,

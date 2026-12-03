@@ -14,7 +14,7 @@ from groups.models import (
 )
 from core.models import User
 from notifications.constants import OperationEvent
-from notifications.models import Notification
+from notifications.models import Notification, NotificationActionType
 
 
 def get_pending_notifications(user):
@@ -424,59 +424,60 @@ def get_pending_notification_detail(user, request_id):
     return None
 
 
+def _is_awaiting_response(n, phone_number, now) -> bool:
+    """La notification attend-elle encore une réponse de cet utilisateur ?"""
+    if not n.action_required or not n.payload:
+        return False
 
-# def get_notification_inbox(user):
-#     notifications = Notification.objects.filter(
-#         recipient_phone_number=user.phone_number
-#     ).order_by("-created_at")
+    if n.action_type == NotificationActionType.VALIDATE_OPERATION:
+        return OperationValidation.objects.filter(
+            operation__reference=n.payload.get("operation_reference"),
+            validator_phone_number=phone_number,
+            status=ValidationStatus.PENDING,
+            operation__status=OperationStatus.PENDING,
+            operation__expires_at__gt=now,
+        ).exists()
 
-#     return {
-#         "count": notifications.count(),
-#         "results": [
-#             {
-#                 "id": n.id,
-#                 "title": n.title,
-#                 "message": n.message,
-#                 "created_at": n.created_at,
-#                 # "actionable": n.actionable,
-#                 "source_type": n.source_type,
-#             }
-#             for n in notifications
-#         ]
-#     }
+    if n.action_type == NotificationActionType.VALIDATE_GROUP_CREATION:
+        return TemporaryGroupValidator.objects.filter(
+            temp_group_id=n.payload.get("temp_group_id"),
+            phone_number=phone_number,
+            has_accepted__isnull=True,
+            temp_group__is_cancelled=False,
+            temp_group__expires_at__gt=now,
+        ).exists()
+
+    return False
 
 
 def get_notification_inbox(user):
-    notifications = Notification.objects.filter(
-        recipient_phone_number=user.phone_number
-    ).order_by("-created_at")
+    now = timezone.now()
+    notifications = list(
+        Notification.objects.filter(
+            recipient_phone_number=user.phone_number
+        ).order_by("-created_at")
+    )
 
     return {
-        "count": notifications.count(),
+        "count": len(notifications),
         "results": [
             {
                 "id": n.id,
                 "title": n.title,
                 "message": n.message,
                 "created_at": n.created_at,
-
-                # Source de la notification
                 "source_type": n.source_type,
                 "source_reference": n.source_reference,
-
-                # Informations sur l'action
                 "action_required": n.action_required,
                 "action_type": n.action_type,
                 "available_actions": n.available_actions,
-
-                # État
+                "awaiting_response": _is_awaiting_response(
+                    n, user.phone_number, now
+                ),
                 "is_read": n.is_read,
-
-                # Données complémentaires
                 "payload": n.payload,
             }
             for n in notifications
-        ]
+        ],
     }
-
 # operation_id

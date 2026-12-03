@@ -8,6 +8,9 @@ import {
   RefreshControl,
   TouchableOpacity,
   Alert,
+  Modal,
+  Pressable,
+  TextInput,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,7 +20,7 @@ import { downloadReceipt, openReceipt } from '../../services/receiptService';
 import {
   getOperationDetail,
   OperationDetail,
-  TargetValidator,
+  respondToOperation,
 } from '../../services/operationService';
 
 /* ---------- Palette ---------- */
@@ -51,7 +54,13 @@ const AVATAR_COLORS = [
 
 export default function OperationDetailScreen() {
   const [downloading, setDownloading] = useState(false);
-  const { reference } = useLocalSearchParams<{ reference: string }>();
+  const [responding, setResponding] = useState(false);
+  const [rejectVisible, setRejectVisible] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const { reference, operationId } = useLocalSearchParams<{
+    reference: string;
+    operationId?: string;
+  }>();
   const router = useRouter();
 
   const [operation, setOperation] = useState<OperationDetail | null>(null);
@@ -305,6 +314,57 @@ useEffect(() => {
     }
   };
 
+  const handleResponse = async (accept: boolean, reason?: string) => {
+    if (responding) return;
+
+    if (!accept && !reason?.trim()) {
+      setRejectionReason('');
+      setRejectVisible(true);
+      return;
+    }
+
+    const resolvedOperationId =
+      typeof operation.id === 'number'
+        ? operation.id
+        : operationId
+          ? Number(operationId)
+          : NaN;
+
+    if (!Number.isFinite(resolvedOperationId)) {
+      Alert.alert('Erreur', 'Identifiant de l’opération introuvable.');
+      return;
+    }
+
+    try {
+      setResponding(true);
+      const result = await respondToOperation(
+        resolvedOperationId,
+        accept,
+        reason?.trim()
+      );
+      setRejectVisible(false);
+      setRejectionReason('');
+      Alert.alert(
+        accept ? 'Réponse envoyée' : 'Demande refusée',
+        result?.message ??
+          (accept
+            ? 'Votre acceptation a été enregistrée.'
+            : 'Votre refus a été enregistré.')
+      );
+      await loadOperation(true);
+    } catch (err: any) {
+      Alert.alert(
+        'Erreur',
+        err?.response?.data?.detail ??
+          err?.response?.data?.message ??
+          err?.response?.data?.rejection_reason?.[0] ??
+          'Impossible d’envoyer votre réponse.'
+      );
+    } finally {
+      setResponding(false);
+    }
+  };
+
   /* ---------- Rendu ---------- */
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -472,8 +532,46 @@ useEffect(() => {
             <View style={styles.noticeTexts}>
               <Text style={styles.noticeTitle}>{myNotice.title}</Text>
               <Text style={styles.noticeText}>{myNotice.text}</Text>
+            </View>
+          </View>
 
-                        {operation.receipt_available && (
+          {operation.can_respond && (
+            <View style={styles.responseActions}>
+              <Pressable
+                style={[
+                  styles.responseButton,
+                  styles.acceptResponseButton,
+                  responding && styles.responseButtonDisabled,
+                ]}
+                onPress={() => handleResponse(true)}
+                disabled={responding}
+                accessibilityRole="button"
+                accessibilityLabel="Accepter la demande"
+              >
+                {responding ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.acceptResponseText}>Accepter</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.responseButton,
+                  styles.rejectResponseButton,
+                  responding && styles.responseButtonDisabled,
+                ]}
+                onPress={() => handleResponse(false)}
+                disabled={responding}
+                accessibilityRole="button"
+                accessibilityLabel="Refuser la demande"
+              >
+                <Text style={styles.rejectResponseText}>Refuser</Text>
+              </Pressable>
+            </View>
+          )}
+
+          {operation.receipt_available && (
             <TouchableOpacity
               style={[styles.receiptButton, downloading && styles.receiptButtonDisabled]}
               onPress={handleReceipt}
@@ -493,11 +591,69 @@ useEffect(() => {
               )}
             </TouchableOpacity>
           )}
-            </View>
-          </View>
 
         </View>
       </ScrollView>
+
+      <Modal
+        visible={rejectVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!responding) setRejectVisible(false);
+        }}
+      >
+        <View style={styles.modalBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (!responding) setRejectVisible(false);
+            }}
+          />
+          <View style={styles.rejectSheet}>
+            <Text style={styles.rejectSheetTitle}>Motif du refus</Text>
+            <TextInput
+              style={styles.rejectInput}
+              value={rejectionReason}
+              onChangeText={setRejectionReason}
+              placeholder="Expliquez brièvement votre refus..."
+              placeholderTextColor={COLORS.muted}
+              multiline
+              textAlignVertical="top"
+              maxLength={500}
+              editable={!responding}
+            />
+            <Text style={styles.characterCount}>
+              {rejectionReason.length}/500
+            </Text>
+            <View style={styles.rejectActions}>
+              <Pressable
+                style={[styles.rejectAction, styles.cancelAction]}
+                onPress={() => setRejectVisible(false)}
+                disabled={responding}
+              >
+                <Text style={styles.cancelActionText}>Annuler</Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.rejectAction,
+                  styles.confirmAction,
+                  (!rejectionReason.trim() || responding) &&
+                    styles.responseButtonDisabled,
+                ]}
+                onPress={() => handleResponse(false, rejectionReason)}
+                disabled={!rejectionReason.trim() || responding}
+              >
+                {responding ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.confirmActionText}>Confirmer le refus</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -782,7 +938,40 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
 
-    /* Justificatif */
+  /* Réponse */
+  responseActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 18,
+  },
+  responseButton: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  acceptResponseButton: {
+    backgroundColor: COLORS.ink,
+  },
+  rejectResponseButton: {
+    backgroundColor: COLORS.redBg,
+  },
+  acceptResponseText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  rejectResponseText: {
+    color: COLORS.red,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  responseButtonDisabled: {
+    opacity: 0.6,
+  },
+
+  /* Justificatif */
   receiptButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -795,5 +984,65 @@ const styles = StyleSheet.create({
   },
   receiptButtonDisabled: { opacity: 0.6 },
   receiptButtonText: { color: COLORS.white, fontSize: 14, fontWeight: '700' },
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  rejectSheet: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 28,
+  },
+  rejectSheetTitle: {
+    color: COLORS.ink,
+    fontSize: 20,
+    fontWeight: '800',
+    marginBottom: 14,
+  },
+  rejectInput: {
+    minHeight: 110,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: COLORS.ink,
+  },
+  characterCount: {
+    alignSelf: 'flex-end',
+    color: COLORS.muted,
+    fontSize: 11,
+    marginTop: 6,
+  },
+  rejectActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  rejectAction: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelAction: {
+    backgroundColor: COLORS.slateBg,
+  },
+  cancelActionText: {
+    color: COLORS.ink,
+    fontWeight: '700',
+  },
+  confirmAction: {
+    backgroundColor: COLORS.red,
+  },
+  confirmActionText: {
+    color: COLORS.white,
+    fontWeight: '700',
+  },
 });
 // router

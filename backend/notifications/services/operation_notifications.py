@@ -2,17 +2,36 @@ from notifications.mapping import OPERATION_NOTIFICATION_MAP
 from notifications.services.notification_service import notify
 from groups.models import *
 from notifications.constants import OperationEvent
-# from notifications.models import NotificationType
 from notifications.services.recipients import initiator_only, validators_only
 
 
 from notifications.mapping import OPERATION_NOTIFICATION_MAP
-from notifications.models import Notification, NotificationSourceType
-from groups.models import GroupMembership, GroupRole
+from notifications.models import Notification, NotificationActionType, NotificationSourceType
 from notifications.services.notification_service import notify
 from notifications.constants import OperationEvent
-from groups.models import GroupMembership, GroupRole
 # 
+
+def _build_payload(source) -> dict | None:
+    """Données de navigation embarquées dans la notification."""
+    if isinstance(source, Operation):
+        return {
+            "operation_reference": source.reference,
+            "operation_id": source.id,
+            "group_id": source.group_id,
+        }
+    if isinstance(source, TemporaryGroupCreation):
+        return {"temp_group_id": source.id}
+    if isinstance(source, ValidationGroup):
+        return {"group_id": source.id}
+    return None
+
+
+def _build_action(source, actionable: bool) -> tuple[bool, str]:
+    if actionable and isinstance(source, Operation):
+        return True, NotificationActionType.VALIDATE_OPERATION
+    if actionable and isinstance(source, TemporaryGroupCreation):
+        return True, NotificationActionType.VALIDATE_GROUP_CREATION
+    return False, NotificationActionType.NONE
 
 def notify_operation_status(
     *,
@@ -41,9 +60,6 @@ def notify_operation_status(
     print("IS OPERATION?", source_type == NotificationSourceType.OPERATION)
     recipients = set()
 
-    # =========================
-    # 🎯 Détermination du groupe
-    # =========================
 
     group = None
 
@@ -98,7 +114,7 @@ def notify_operation_status(
                 recipients.add(actor_phone)
 
     # =========================
-    # 📝 Contexte du message
+    # Contexte du message
     # =========================
 
     # Extract group_name from different source types
@@ -120,6 +136,17 @@ def notify_operation_status(
         context.update(source.payload)
 
 
+    actionable = config.get("actionable", False)
+
+    # Une notification qui attend une réponse ne doit aller qu'aux validateurs
+    # réellement désignés sur l'opération (ex. le validateur à supprimer est exclu).
+    if actionable and isinstance(source, Operation):
+        designated = set(
+            source.validations.values_list("validator_phone_number", flat=True)
+        )
+        recipients &= designated
+
+
     # =========================
     # 🔔 Création des notifications
     # =========================
@@ -127,15 +154,20 @@ def notify_operation_status(
     source_reference = f"{source_type.lower()}-{source.id}"
 
     print("RECIPIENTS FINAL:", recipients)
+    payload = _build_payload(source)
+    action_required, action_type = _build_action(source, actionable)
+
     for phone in recipients:
         Notification.objects.create(
             recipient_phone_number=phone,
             title=config["title"],
             message=config["message"].format(**context),
             source_type=source_type,
-            # source_id=source.id,
             source_reference=source_reference,
-            # actionable=config.get("actionable", False),
+            payload=payload,
+            action_required=action_required,
+            action_type=action_type,
         )
 
 
+# payload

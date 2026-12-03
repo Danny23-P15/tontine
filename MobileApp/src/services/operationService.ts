@@ -8,6 +8,7 @@ export type OperationValidation = {
 };
 
 export type OperationDetail = {
+  id?: number;
   reference: string;
   operation_type: string;
   status: string;

@@ -7,6 +7,7 @@ export type PendingNotification = {
   title: string;
   message: string;
   created_at: string;
+  reference?: string | number;
   action?: {
     endpoint: string;
     method: string;

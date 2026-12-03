@@ -117,6 +117,10 @@ const handleOpenOperation = (item: PendingNotification) => {
     pathname: '/pending-request/[reference]',
     params: {
       reference: String(reference),
+      operationId:
+        typeof item.action?.payload?.operation_id === 'number'
+          ? String(item.action.payload.operation_id)
+          : '',
     },
   });
 };
@@ -162,7 +166,7 @@ const handleOpenOperation = (item: PendingNotification) => {
 
       if (isGroupCreation) {
         result = await respondToGroupCreation(
-          tempGroupId,
+          tempGroupId as number,
           accept,
           reason?.trim()
         );
@@ -309,7 +313,13 @@ const handleOpenOperation = (item: PendingNotification) => {
                 if (!canOpen) return;
                 router.push({
                   pathname: '/pending-request/[reference]',
-                  params: { reference: String(reference) },
+                  params: {
+                    reference: String(reference),
+                    operationId:
+                      typeof item.action?.payload?.operation_id === 'number'
+                        ? String(item.action.payload.operation_id)
+                        : '',
+                  },
                 });
               };
 
