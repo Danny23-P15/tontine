@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -34,6 +34,23 @@ const STATUS_LABELS: Record<string, string> = {
   EXPIRED: 'Expirée',
 };
 
+type OperationTypeFilter = 'all' | 'add' | 'remove' | 'transaction';
+type DateFilter = 'all' | 'today' | '7days' | '30days';
+
+const TYPE_FILTERS: { value: OperationTypeFilter; label: string }[] = [
+  { value: 'all', label: 'Tous' },
+  { value: 'add', label: 'Ajout' },
+  { value: 'remove', label: 'Suppression' },
+  { value: 'transaction', label: 'Transaction' },
+];
+
+const DATE_FILTERS: { value: DateFilter; label: string }[] = [
+  { value: 'all', label: 'Toutes les dates' },
+  { value: 'today', label: 'Aujourd’hui' },
+  { value: '7days', label: '7 derniers jours' },
+  { value: '30days', label: '30 derniers jours' },
+];
+
 export default function GroupOperationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [operations, setOperations] = useState<GroupOperation[]>([]);
@@ -41,6 +58,38 @@ export default function GroupOperationsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<OperationTypeFilter>('all');
+  const [dateFilter, setDateFilter] = useState<DateFilter>('all');
+
+  const filteredOperations = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const dateThreshold =
+      dateFilter === 'today'
+        ? startOfToday
+        : dateFilter === '7days'
+          ? new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000)
+          : dateFilter === '30days'
+            ? new Date(startOfToday.getTime() - 29 * 24 * 60 * 60 * 1000)
+            : null;
+
+    return operations.filter((operation) => {
+      const operationType = operation.operation_type.toUpperCase();
+      const matchesType =
+        typeFilter === 'all' ||
+        (typeFilter === 'add' && operationType === 'ADD_VALIDATOR') ||
+        (typeFilter === 'remove' &&
+          (operationType === 'REMOVE_VALIDATOR' || operationType === 'DELETE_GROUP')) ||
+        (typeFilter === 'transaction' && operationType === 'TRANSACTION');
+
+      if (!matchesType) return false;
+      if (!dateThreshold) return true;
+
+      const createdAt = new Date(operation.created_at);
+      return !Number.isNaN(createdAt.getTime()) && createdAt >= dateThreshold && createdAt <= now;
+    });
+  }, [dateFilter, operations, typeFilter]);
+
   const loadOperations = useCallback(async () => {
     if (!id) {
       setError('Identifiant du groupe introuvable.');
@@ -173,14 +222,48 @@ useEffect(() => {
         <View style={styles.topBarSpacer} />
       </View>
 
-      <TextInput
-        placeholder="Rechercher une référence..."
-        value={search}
-        onChangeText={setSearch}
-      />
+      <View style={styles.searchContainer}>
+        <Ionicons name="search-outline" size={20} color="#6b7280" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Rechercher une référence..."
+          placeholderTextColor="#9ca3af"
+          value={search}
+          onChangeText={setSearch}
+          accessibilityLabel="Rechercher une référence"
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+      </View>
+
+      <View style={styles.filters}>
+        <Text style={styles.filterTitle}>Type d’opération</Text>
+        <View style={styles.filterOptions}>
+          {TYPE_FILTERS.map((filter) => (
+            <FilterChip
+              key={filter.value}
+              label={filter.label}
+              selected={typeFilter === filter.value}
+              onPress={() => setTypeFilter(filter.value)}
+            />
+          ))}
+        </View>
+
+        <Text style={styles.filterTitle}>Période</Text>
+        <View style={styles.filterOptions}>
+          {DATE_FILTERS.map((filter) => (
+            <FilterChip
+              key={filter.value}
+              label={filter.label}
+              selected={dateFilter === filter.value}
+              onPress={() => setDateFilter(filter.value)}
+            />
+          ))}
+        </View>
+      </View>
 
       <FlatList
-        data={operations}
+        data={filteredOperations}
         keyExtractor={(item) => item.reference}
         renderItem={renderOperation}
         contentContainerStyle={styles.listContent}
@@ -198,7 +281,10 @@ useEffect(() => {
           <View style={styles.emptyState}>
             <Ionicons name="time-outline" size={32} color="#9ca3af" />
             <Text style={styles.emptyText}>
-              {error || 'Aucune opération enregistrée pour ce groupe.'}
+              {error ||
+                (operations.length > 0
+                  ? 'Aucune opération ne correspond aux filtres sélectionnés.'
+                  : 'Aucune opération enregistrée pour ce groupe.')}
             </Text>
             {error ? (
               <Pressable
@@ -216,6 +302,29 @@ useEffect(() => {
         }
       />
     </View>
+  );
+}
+
+function FilterChip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      style={[styles.filterChip, selected && styles.filterChipSelected]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+    >
+      <Text style={[styles.filterChipText, selected && styles.filterChipTextSelected]}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -270,6 +379,41 @@ const styles = StyleSheet.create({
     color: DARK,
   },
   topBarSpacer: { width: 40 },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 50,
+    marginHorizontal: 20,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#ece9df',
+    borderRadius: 16,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 48,
+    marginLeft: 10,
+    paddingVertical: 10,
+    color: DARK,
+    fontSize: 14,
+  },
+  filters: { marginHorizontal: 20, marginTop: 16, marginBottom: 4, gap: 8 },
+  filterTitle: { color: DARK, fontSize: 13, fontWeight: '700' },
+  filterOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  filterChip: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#ece9df',
+  },
+  filterChipSelected: { backgroundColor: DARK, borderColor: DARK },
+  filterChipText: { color: '#4b5563', fontSize: 12, fontWeight: '600' },
+  filterChipTextSelected: { color: '#ffffff' },
   listContent: { flexGrow: 1, paddingTop: 12, paddingBottom: 36 },
   operationCard: {
     backgroundColor: '#ffffff',

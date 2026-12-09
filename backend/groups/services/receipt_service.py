@@ -80,7 +80,7 @@ def build_receipt_pdf(tx) -> bytes:
         # escape() : le motif est saisi par l'utilisateur ("<", "&"...)
         return Paragraph(escape(str(text)), style)
 
-    header = Table([[P("VALIDEO", p_brand)], [P("Justificatif de transaction", p_title)]],
+    header = Table([[P(p_brand)], [P("Justificatif de transaction", p_title)]],
                    colWidths=[170 * mm])
     header.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), DARK),

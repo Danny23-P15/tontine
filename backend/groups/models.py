@@ -25,6 +25,17 @@ class ValidationGroup(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
 
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        super().save(*args, **kwargs)
+
+        if is_new:
+            Account.objects.get_or_create(
+                owner_type="GROUP",
+                owner_group=self,
+                defaults={"balance": 0, "is_active": True},
+            )
+
     def update_active_status(self):
         
         validators_count = self.memberships.filter(

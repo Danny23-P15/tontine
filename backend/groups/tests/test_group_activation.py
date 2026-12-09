@@ -1,5 +1,7 @@
 from django.test import TestCase
-from groups.models import ValidationGroup, GroupMembership, GroupRole
+from decimal import Decimal
+
+from groups.models import Account, ValidationGroup, GroupMembership, GroupRole
 
 
 class GroupActivationTestCase(TestCase):
@@ -19,6 +21,15 @@ class GroupActivationTestCase(TestCase):
             cin="INIT-CIN",
             role=GroupRole.INITIATOR,
         )
+
+    def test_group_creation_creates_account_with_zero_balance(self):
+        account = Account.objects.get(
+            owner_type="GROUP",
+            owner_group=self.group,
+        )
+
+        self.assertEqual(account.balance, Decimal("0"))
+        self.assertTrue(account.is_active)
 
     def test_group_and_members_stay_inactive_until_quorum(self):
         # juste après création, groupe inactif et membre initiateur inactif

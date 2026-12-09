@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
 import { isAxiosError } from 'axios';
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -86,7 +86,7 @@ export default function LoginScreen() {
           <View style={styles.heroCircleSmall} />
 
           <Text style={styles.heroTitle}>
-            À plusieurs, tout devient plus simple.
+            Finance partagée 
           </Text>
 
           <View style={styles.avatars}>
@@ -104,7 +104,7 @@ export default function LoginScreen() {
 
         {/* ===== Formulaire ===== */}
         <View style={styles.form}>
-          <Text style={styles.eyebrow}>HEUREUX DE VOUS REVOIR</Text>
+          {/* <Text style={styles.eyebrow}>HEUREUX DE VOUS REVOIR</Text> */}
           <Text style={styles.title}>Connectez-vous à votre espace.</Text>
           <Text style={styles.subtitle}>
             Retrouvez vos groupes, vos dépenses et tous vos comptes partagés.
@@ -200,7 +200,7 @@ export default function LoginScreen() {
 
           {/* Création de compte */}
           <View style={styles.signupRow}>
-            <Text style={styles.signupText}>Nouveau sur Valideo ? </Text>
+            <Text style={styles.signupText}>Nouveau ? </Text>
             <Pressable
               hitSlop={8}
               onPress={() =>

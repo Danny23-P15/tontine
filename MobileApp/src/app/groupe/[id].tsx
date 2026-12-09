@@ -56,7 +56,7 @@ type GroupBalance = {
   group_name: string;
 };
 
-type ManageTab = 'add' | 'remove';
+type ManageTab = 'add' | 'remove' | 'group';
 
 const LIME = '#c6f45a';
 const DARK = '#111827';
@@ -94,8 +94,10 @@ export default function GroupDetailScreen() {
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [balanceError, setBalanceError] = useState('');
 
-  // Suppression du groupe
-  const [deletingGroup, setDeletingGroup] = useState(false);
+// Suppression du groupe
+const [deletingGroup, setDeletingGroup] = useState(false);
+const [deleteReason, setDeleteReason] = useState('');
+const [reasonFocused, setReasonFocused] = useState(false);
 
   // Feuille "Gérer le groupe"
   const [manageVisible, setManageVisible] = useState(false);
@@ -207,22 +209,23 @@ export default function GroupDetailScreen() {
     );
   };
 
-  const openManage = () => {
-    setManageTab('add');
-    setValidatorPhone('');
-    setSelectedValidator(null);
-    setValidatorSuggestions([]);
-    setValidatorSearchError('');
-    setMemberToRemove(null);
-    setDropdownOpen(false);
-    setManageVisible(true);
-  };
+const openManage = () => {
+  setManageTab('add');
+  setValidatorPhone('');
+  setSelectedValidator(null);
+  setValidatorSuggestions([]);
+  setValidatorSearchError('');
+  setMemberToRemove(null);
+  setDeleteReason('');
+  setDropdownOpen(false);
+  setManageVisible(true);
+};
 
-  const closeManage = () => {
-    if (addingValidator || removingPhone) return;
-    setManageVisible(false);
-    setDropdownOpen(false);
-  };
+const closeManage = () => {
+  if (addingValidator || removingPhone || deletingGroup) return;
+  setManageVisible(false);
+  setDropdownOpen(false);
+};
 
   const switchTab = (tab: ManageTab) => {
     setManageTab(tab);
@@ -309,50 +312,60 @@ export default function GroupDetailScreen() {
     }
   };
 
-  const handleDeleteGroup = () => {
-    Alert.alert(
-      'Demander la suppression',
-      `Voulez-vous vraiment demander la suppression du groupe "${group?.group_name}" ?`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Confirmer',
-          style: 'destructive',
-          onPress: async () => {
-            if (!group || deletingGroup) return;
+const handleDeleteGroup = () => {
+  const reason = deleteReason.trim();
 
-            try {
-              setDeletingGroup(true);
+  if (!reason) {
+    Alert.alert('Champ obligatoire', 'Explique pourquoi ce groupe doit être supprimé.');
+    return;
+  }
 
-              const result = await requestDeleteGroup(group.id);
+  if (!group || deletingGroup) return;
 
-              Alert.alert(
-                'Demande envoyée',
-                result?.message ??
-                  'La demande de suppression a été envoyée aux validateurs.'
-              );
+  Alert.alert(
+    'Demander la suppression',
+    `Voulez-vous vraiment demander la suppression du groupe "${group.group_name}" ?`,
+    [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Confirmer',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            setDeletingGroup(true);
 
-              const updatedGroup = await getGroupDetail(group.id);
-              setGroup(updatedGroup);
-            } catch (error: any) {
-              console.error(
-                'Erreur de demande de suppression :',
-                error.response?.data ?? error.message
-              );
+            const result = await requestDeleteGroup(group.id, reason);
 
-              Alert.alert(
-                'Erreur',
-                error.response?.data?.message ??
-                  'Impossible d’envoyer la demande de suppression.'
-              );
-            } finally {
-              setDeletingGroup(false);
-            }
-          },
+            setDeleteReason('');
+            Alert.alert(
+              'Demande envoyée',
+              result?.message ??
+                'La demande de suppression a été envoyée aux validateurs.',
+              [{ text: 'OK', onPress: () => setManageVisible(false) }]
+            );
+
+            const updatedGroup = await getGroupDetail(group.id);
+            setGroup(updatedGroup);
+          } catch (error: any) {
+            console.error(
+              'Erreur de demande de suppression :',
+              error.response?.data ?? error.message
+            );
+
+            Alert.alert(
+              'Erreur',
+              error.response?.data?.message ??
+                error.response?.data?.detail ??
+                'Impossible d’envoyer la demande de suppression.'
+            );
+          } finally {
+            setDeletingGroup(false);
+          }
         },
-      ]
-    );
-  };
+      },
+    ]
+  );
+};
 
 useEffect(() => {
     let active = true;
@@ -506,6 +519,22 @@ useEffect(() => {
   const removableMembers = group.members.filter((m) => m.role !== 'INITIATOR');
   const canSubmitAdd = validatorPhone.trim().length > 0 && !addingValidator;
   const canSubmitRemove = !!memberToRemove && !removingPhone;
+  const canSubmitDelete =
+  deleteReason.trim().length > 0 &&
+  !deletingGroup &&
+  !group.pending_deletion;
+
+  const balanceValue = groupBalance ? Number(groupBalance.balance) : NaN;
+const formattedBalance = Number.isFinite(balanceValue)
+  ? balanceValue.toLocaleString('fr-FR')
+  : null;
+const canDistribute =
+  isInitiator && group.is_active && Number.isFinite(balanceValue) && balanceValue > 0;
+
+const closeBalanceModal = () => {
+  if (distributionLoading) return;
+  setBalanceModalVisible(false);
+};
 
   return (
     <View style={styles.container}>
@@ -605,6 +634,40 @@ useEffect(() => {
   </View>
 )}
 
+        {/* ===== Solde ===== */}
+        <Pressable
+          style={styles.balanceCard}
+          onPress={openBalanceModal}
+          accessibilityRole="button"
+        >
+          <View style={styles.balanceCardInfo}>
+            <Text style={styles.balanceCardEyebrow}>Solde disponible</Text>
+            <Text style={styles.balanceCardTitle}>Voir le solde du groupe</Text>
+          </View>
+          <View style={styles.balanceCardAction}>
+            <Text style={styles.balanceCardActionText}>Voir le solde</Text>
+            <Ionicons name="chevron-forward" size={14} color={LIME} />
+          </View>
+        </Pressable>
+
+{/* ===== Statistiques financières ===== */}
+<Pressable
+  style={styles.statsLinkCard}
+  onPress={() => router.push(`/statistics/${group.id}`)}
+  accessibilityRole="button"
+>
+  <View style={styles.statsLinkIcon}>
+    <Ionicons name="stats-chart" size={20} color="#ffffff" />
+  </View>
+  <View style={styles.statsLinkInfo}>
+    <Text style={styles.statsLinkTitle}>Statistiques financières</Text>
+    <Text style={styles.statsLinkSubtitle}>
+      Analysez les transactions de ce groupe
+    </Text>
+  </View>
+  <Ionicons name="chevron-forward" size={18} color="#6b7280" />
+</Pressable>
+
         {/* ===== Membres ===== */}
         <View style={styles.sectionHeader}>
           <View>
@@ -656,58 +719,23 @@ useEffect(() => {
           </View>
         )}
 
-        {/* ===== Solde ===== */}
+
+
+{/* ===== État des opérations ===== */}
 <View style={styles.sectionHeader}>
   <View>
-    <Text style={styles.sectionLabel}>FINANCES</Text>
-    <Text style={styles.sectionTitle}>Solde du groupe</Text>
+    <Text style={styles.sectionLabel}>SUIVI</Text>
+    <Text style={styles.sectionTitle}>État des opérations</Text>
   </View>
-  <Pressable onPress={openBalanceModal} style={styles.seeAllRow} hitSlop={8}>
-    <Text style={styles.seeAllText}>Consulter</Text>
-    <Ionicons name="chevron-forward" size={14} color={DARK} />
+  <Pressable
+    style={styles.historyButton}
+    onPress={() => router.push(`/groupe/operations/${group.id}`)}
+    accessibilityRole="button"
+  >
+    <Ionicons name="time-outline" size={16} color={DARK} />
+    <Text style={styles.historyButtonText}>Historique</Text>
   </Pressable>
 </View>
-
-<Pressable
-  style={[styles.membersCard, styles.memberRow]}
-  onPress={openBalanceModal}
-  accessibilityRole="button"
->
-  <View style={[styles.avatar, { backgroundColor: '#fde3cf' }]}>
-    <Ionicons name="wallet-outline" size={22} color="#c2570c" />
-  </View>
-  <View style={styles.memberInfo}>
-    <Text style={styles.memberName}>Solde du groupe</Text>
-    <Text style={styles.memberRole}>Appuyez pour voir le détail</Text>
-  </View>
-  <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
-</Pressable>
-
-        {/* ===== État des opérations ===== */}
-        <View style={styles.sectionHeader}>
-          <View>
-            <Text style={styles.sectionLabel}>SUIVI</Text>
-            <Text style={styles.sectionTitle}>État des opérations</Text>
-          </View>
-          <Pressable
-            style={styles.historyButton}
-            onPress={() => router.push(`/groupe/operations/${group.id}`)}
-            accessibilityRole="button"
-          >
-            <Ionicons name="time-outline" size={16} color={DARK} />
-            <Text style={styles.historyButtonText}>Historique</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.historyButton}
-            onPress={() => router.push(`/statistics/${group.id}`)}
-            accessibilityRole="button"
-          >
-          <Ionicons name="stats-chart-outline" size={16} color={DARK} />
-            <Text style={styles.historyButtonText}>Statistiques</Text>
-          </Pressable>
-        </View>
-
         <View style={styles.formCard}>
           <InfoRow
             label="Demande de suppression"
@@ -721,24 +749,8 @@ useEffect(() => {
         </View>
 
         {/* ===== Suppression du groupe ===== */}
-        {isInitiator && group.is_active && (
-          <Pressable
-            style={[styles.deleteGroupButton, deletingGroup && styles.disabled]}
-            onPress={handleDeleteGroup}
-            disabled={deletingGroup}
-          >
-            {deletingGroup ? (
-              <ActivityIndicator color="#b91c1c" />
-            ) : (
-              <>
-                <Ionicons name="trash-outline" size={18} color="#b91c1c" />
-                <Text style={styles.deleteGroupButtonText}>
-                  Demander la suppression du groupe
-                </Text>
-              </>
-            )}
-          </Pressable>
-        )}
+        
+        
       </ScrollView>
 
       {/* ===== Feuille "Gérer le groupe" ===== */}
@@ -784,55 +796,47 @@ useEffect(() => {
                 </View>
 
                 <Text style={styles.sheetSubtitle}>
-                  Ajoutez ou retirez un membre de{' '}
+                  Gérez les membres ou demandez la suppression de{' '}
                   <Text style={styles.sheetSubtitleBold}>{group.group_name}</Text>.
                 </Text>
 
-                {/* Onglets Ajouter / Supprimer */}
+                {/* Onglets Ajouter / Retirer / Groupe */}
                 <View style={styles.segmented}>
                   <Pressable
-                    style={[
-                      styles.segment,
-                      manageTab === 'add' && styles.segmentActive,
-                    ]}
+                    style={[styles.segment, manageTab === 'add' && styles.segmentActive]}
                     onPress={() => switchTab('add')}
                   >
-                    <Ionicons
-                      name="add"
-                      size={18}
-                      color={manageTab === 'add' ? DARK : '#6b7280'}
-                    />
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        manageTab === 'add' && styles.segmentTextActive,
-                      ]}
-                    >
+                    <Ionicons name="add" size={18} color={manageTab === 'add' ? DARK : '#6b7280'} />
+                    <Text style={[styles.segmentText, manageTab === 'add' && styles.segmentTextActive]}>
                       Ajouter
                     </Text>
                   </Pressable>
 
                   <Pressable
-                    style={[
-                      styles.segment,
-                      manageTab === 'remove' && styles.segmentActive,
-                    ]}
+                    style={[styles.segment, manageTab === 'remove' && styles.segmentActive]}
                     onPress={() => switchTab('remove')}
                   >
-                    <Ionicons
-                      name="close"
-                      size={16}
-                      color={manageTab === 'remove' ? '#dc2626' : '#6b7280'}
-                    />
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        manageTab === 'remove' && styles.segmentTextDanger,
-                      ]}
-                    >
-                      Supprimer
+                    <Ionicons name="close" size={16} color={manageTab === 'remove' ? '#dc2626' : '#6b7280'} />
+                    <Text style={[styles.segmentText, manageTab === 'remove' && styles.segmentTextDanger]}>
+                      Retirer
                     </Text>
                   </Pressable>
+
+                  {group.is_active && (
+                    <Pressable
+                      style={[styles.segment, manageTab === 'group' && styles.segmentActive]}
+                      onPress={() => switchTab('group')}
+                    >
+                      <Ionicons
+                        name="clipboard-outline"
+                        size={16}
+                        color={manageTab === 'group' ? '#a8402f' : '#6b7280'}
+                      />
+                      <Text style={[styles.segmentText, manageTab === 'group' && styles.segmentTextGroup]}>
+                        Groupe
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
 
                 {manageTab === 'add' ? (
@@ -910,7 +914,7 @@ useEffect(() => {
                       )}
                     </Pressable>
                   </>
-                ) : (
+                ) : manageTab === 'remove' ? (
                   <>
                     <Text style={styles.fieldLabel}>Membre à supprimer</Text>
 
@@ -990,6 +994,73 @@ useEffect(() => {
                       )}
                     </Pressable>
                   </>
+                ) : (
+                  <>
+                    {/* Encadré d'avertissement */}
+                    <View style={styles.warningCard}>
+                      <View style={styles.warningIcon}>
+                        <Ionicons name="people-outline" size={20} color="#ffffff" />
+                      </View>
+                      <View style={styles.warningBody}>
+                        <Text style={styles.warningTitle}>
+                          Suppression définitive après validation
+                        </Text>
+                        <Text style={styles.warningText}>
+                          Le groupe, son historique et ses membres restent
+                          accessibles jusqu’à l’accord de {group.quorum}{' '}
+                          validateur{group.quorum > 1 ? 's' : ''}.
+                        </Text>
+                      </View>
+                    </View>
+
+                    {group.pending_deletion ? (
+                      <Text style={styles.pendingNotice}>
+                        Une demande de suppression est déjà en attente de
+                        validation.
+                      </Text>
+                    ) : (
+                      <>
+                        <Text style={styles.fieldLabel}>Motif de la suppression</Text>
+                        <TextInput
+                          style={[
+                            styles.reasonInput,
+                            reasonFocused && styles.reasonInputFocused,
+                          ]}
+                          placeholder="Expliquez pourquoi ce groupe doit être supprimé..."
+                          placeholderTextColor="#9ca3af"
+                          value={deleteReason}
+                          onChangeText={setDeleteReason}
+                          onFocus={() => setReasonFocused(true)}
+                          onBlur={() => setReasonFocused(false)}
+                          multiline
+                          textAlignVertical="top"
+                          maxLength={500}
+                          editable={!deletingGroup}
+                        />
+                        <Text style={styles.fieldHint}>
+                          Ce motif sera visible par tous les validateurs du groupe.
+                        </Text>
+                      </>
+                    )}
+
+                    <Pressable
+                      style={[
+                        styles.submitButton,
+                        styles.submitButtonDangerOff,
+                        canSubmitDelete && styles.submitButtonDelete,
+                      ]}
+                      onPress={handleDeleteGroup}
+                      disabled={!canSubmitDelete}
+                    >
+                      {deletingGroup ? (
+                        <ActivityIndicator color="#ffffff" />
+                      ) : (
+                        <Text style={styles.submitButtonText}>
+                          Demander la suppression
+                        </Text>
+                      )}
+                    </Pressable>
+                  </>
                 )}
               </ScrollView>
             </View>
@@ -997,68 +1068,92 @@ useEffect(() => {
         </View>
       </Modal>
 
-      {/* ===== Modal du solde ===== */}
-      <Modal
-        visible={balanceModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setBalanceModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.balanceModal}>
-            <Text style={styles.modalEyebrow}>SOLDE</Text>
-            <Text style={styles.modalTitle}>{group.group_name}</Text>
+{/* ===== Modal du solde ===== */}
+<Modal
+  visible={balanceModalVisible}
+  transparent
+  animationType="fade"
+  onRequestClose={closeBalanceModal}
+>
+  <View style={styles.balanceRoot}>
+    {/* Arrière-plan flouté : toucher pour fermer */}
+    <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={closeBalanceModal} />
+    </BlurView>
 
-            {balanceLoading ? (
-              <View style={styles.balanceStatus}>
-                <ActivityIndicator size="large" color={DARK} />
-                <Text style={styles.helper}>Chargement du solde...</Text>
-              </View>
-            ) : balanceError ? (
-              <View style={styles.balanceStatus}>
-                <Text style={styles.error}>{balanceError}</Text>
-                <Pressable style={styles.darkButton} onPress={loadGroupBalance}>
-                  <Text style={styles.darkButtonText}>Réessayer</Text>
-                </Pressable>
-              </View>
-            ) : (
-              <BalanceDetails balance={groupBalance} />
-            )}
-
-            {!balanceLoading &&
-              !balanceError &&
-              group &&
-              group.me.role === 'INITIATOR' &&
-              group.is_active &&
-              groupBalance !== null &&
-              Number(groupBalance.balance) > 0 && (
-                <Pressable
-                  style={[
-                    styles.darkButton,
-                    distributionLoading && styles.disabled,
-                  ]}
-                  onPress={handleRequestDistribution}
-                  disabled={distributionLoading}
-                >
-                  {distributionLoading ? (
-                    <ActivityIndicator color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.darkButtonText}>
-                      Distribuer le solde
-                    </Text>
-                  )}
-                </Pressable>
-              )}
-
-            <Pressable
-              style={styles.closeButton}
-              onPress={() => setBalanceModalVisible(false)}
-            >
-              <Text style={styles.closeButtonText}>Fermer</Text>
-            </Pressable>
-          </View>
+    <View style={styles.balanceModal}>
+      {/* Icône + croix */}
+      <View style={styles.balanceHeader}>
+        <View style={styles.balanceIcon}>
+          <Ionicons name="stats-chart-outline" size={24} color={DARK} />
         </View>
-      </Modal>
+        <Pressable
+          style={styles.sheetClose}
+          onPress={closeBalanceModal}
+          accessibilityRole="button"
+          accessibilityLabel="Fermer"
+        >
+          <Ionicons name="close" size={20} color={DARK} />
+        </Pressable>
+      </View>
+
+      <Text style={styles.modalEyebrow}>SOLDE DU GROUPE</Text>
+      <Text style={styles.modalTitle}>{group.group_name}</Text>
+
+      {balanceLoading ? (
+        <View style={styles.balanceStatus}>
+          <ActivityIndicator size="large" color={DARK} />
+          <Text style={styles.helper}>Chargement du solde...</Text>
+        </View>
+      ) : balanceError ? (
+        <View style={styles.balanceStatus}>
+          <Text style={styles.error}>{balanceError}</Text>
+          <Pressable style={styles.darkButton} onPress={loadGroupBalance}>
+            <Text style={styles.darkButtonText}>Réessayer</Text>
+          </Pressable>
+        </View>
+      ) : formattedBalance === null ? (
+        <Text style={styles.helper}>Aucune donnée de solde disponible.</Text>
+      ) : (
+        <>
+          <View style={styles.balanceAmountCard}>
+            <Text
+              style={styles.balanceAmount}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {formattedBalance}
+            </Text>
+            <Text style={styles.balanceCurrency}>ariary</Text>
+          </View>
+
+          <Text style={styles.balanceHint}>
+            Ce solde tient compte des transactions validées par le quorum.
+          </Text>
+        </>
+      )}
+
+      {/* Distribution (initiateur, groupe actif, solde positif) */}
+      {!balanceLoading && !balanceError && canDistribute && (
+        <Pressable
+          style={[styles.distributeButton, distributionLoading && styles.disabled]}
+          onPress={handleRequestDistribution}
+          disabled={distributionLoading}
+        >
+          {distributionLoading ? (
+            <ActivityIndicator color={DARK} />
+          ) : (
+            <Text style={styles.distributeButtonText}>Distribuer le solde</Text>
+          )}
+        </Pressable>
+      )}
+
+      <Pressable style={styles.closeButton} onPress={closeBalanceModal}>
+        <Text style={styles.closeButtonText}>Fermer</Text>
+      </Pressable>
+    </View>
+  </View>
+</Modal>
     </View>
   );
 }
@@ -1179,9 +1274,15 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
-    marginBottom: 22,
+    alignSelf: 'stretch',
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    paddingBottom: 14,
+    marginBottom: 24,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.08)',
   },
+
   topBarSide: { width: 84, alignItems: 'flex-start' },
   topBarSideRight: { alignItems: 'flex-end' },
   topBarTitle: {
@@ -1529,17 +1630,30 @@ const styles = StyleSheet.create({
   darkButtonText: { color: '#ffffff', fontWeight: '700' },
 
   // ----- Modal solde -----
-  modalOverlay: {
+  balanceRoot: {
     flex: 1,
     justifyContent: 'center',
     padding: 20,
-    backgroundColor: 'rgba(17, 24, 39, 0.55)',
+    backgroundColor: 'transparent',
   },
   balanceModal: {
-    maxHeight: '80%',
     backgroundColor: '#ffffff',
-    borderRadius: 24,
+    borderRadius: 28,
     padding: 22,
+  },
+  balanceHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 20,
+  },
+  balanceIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: LIME,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalEyebrow: {
     fontSize: 11,
@@ -1548,31 +1662,51 @@ const styles = StyleSheet.create({
     color: '#6b7280',
   },
   modalTitle: {
-    color: DARK,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
-    marginTop: 4,
+    color: DARK,
+    marginTop: 6,
     marginBottom: 18,
   },
   balanceStatus: { paddingVertical: 20, alignItems: 'center' },
-  balanceDetails: { flexGrow: 0, marginBottom: 12 },
-  balanceDetailsContent: { paddingBottom: 4 },
   balanceAmountCard: {
-    backgroundColor: '#eef7d6',
-    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+    backgroundColor: DARK,
+    borderRadius: 20,
+    paddingVertical: 26,
+    paddingHorizontal: 20,
+  },
+  balanceAmount: {
+    fontSize: 38,
+    fontWeight: '800',
+    color: '#ffffff',
+    flexShrink: 1,
+  },
+  balanceCurrency: { fontSize: 12, fontWeight: '700', color: LIME },
+  balanceHint: {
+    fontSize: 11,
+    color: '#6b7280',
+    marginTop: 12,
+    marginBottom: 18,
+  },
+  distributeButton: {
+    backgroundColor: LIME,
+    paddingVertical: 16,
     borderRadius: 16,
-    marginBottom: 12,
-  },
-  balanceLabel: { color: '#4d6b12', fontSize: 13, marginBottom: 6 },
-  balanceAmount: { color: DARK, fontSize: 28, fontWeight: '800' },
-  closeButton: {
-    backgroundColor: '#f3f4f6',
-    paddingVertical: 14,
-    borderRadius: 14,
     alignItems: 'center',
-    marginTop: 8,
+    marginBottom: 10,
   },
-  closeButtonText: { color: DARK, fontWeight: '700' },
+  distributeButtonText: { color: DARK, fontSize: 15, fontWeight: '700' },
+  closeButton: {
+    backgroundColor: DARK,
+    paddingVertical: 18,
+    borderRadius: 16,
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  closeButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
     // ----- Carte "Nouvelle transaction" -----
   transactionCard: {
     flexDirection: 'row',
@@ -1583,7 +1717,7 @@ const styles = StyleSheet.create({
     borderColor: '#d9eda6',
     borderRadius: 18,
     marginHorizontal: 20,
-    marginTop: 16,
+    marginTop: 12,
     padding: 12,
   },
   transactionIcon: {
@@ -1632,6 +1766,99 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   historyButtonText: { fontSize: 13, fontWeight: '700', color: DARK },
+
+    segmentTextGroup: { color: '#a8402f' },
+
+  // ----- Onglet "Groupe" -----
+  warningCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#fdecea',
+    borderWidth: 1,
+    borderColor: '#f5c6c0',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 22,
+  },
+  warningIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#a8402f',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  warningBody: { flex: 1 },
+  warningTitle: { fontSize: 13, fontWeight: '800', color: '#a8402f' },
+  warningText: { fontSize: 11, lineHeight: 16, color: '#b4584a', marginTop: 3 },
+  pendingNotice: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  reasonInput: {
+    minHeight: 120,
+    backgroundColor: '#ffffff',
+    borderWidth: 1.5,
+    borderColor: '#e5e7eb',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+    fontSize: 15,
+    color: DARK,
+  },
+  reasonInputFocused: { borderColor: '#d9a21b' },
+  submitButtonDelete: { backgroundColor: '#b4362a' },
+
+    // ----- Carte "Solde" (sombre) -----
+  balanceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: DARK,
+    borderRadius: 18,
+    marginHorizontal: 20,
+    marginTop: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+  },
+  balanceCardInfo: { flex: 1 },
+  balanceCardEyebrow: { fontSize: 10, color: '#9ca3af', marginBottom: 4 },
+  balanceCardTitle: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
+  balanceCardAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  balanceCardActionText: { fontSize: 12, fontWeight: '700', color: LIME },
+
+  // ----- Carte "Statistiques financières" (bleutée) -----
+  statsLinkCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#e8f1fa',
+    borderWidth: 1,
+    borderColor: '#cfe0f0',
+    borderRadius: 18,
+    marginHorizontal: 20,
+    marginTop: 12,
+    padding: 12,
+  },
+  statsLinkIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#3f6f8f',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statsLinkInfo: { flex: 1 },
+  statsLinkTitle: { fontSize: 14, fontWeight: '800', color: DARK },
+  statsLinkSubtitle: { fontSize: 11, color: '#6b7280', marginTop: 2 },
+
+  
+
 });
 
 //Historique
