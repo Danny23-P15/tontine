@@ -225,9 +225,25 @@ export default function CreerGroupeScreen() {
             {/* Quorum */}
             <View style={styles.quorumHeader}>
               <Text style={styles.label}>Quorum</Text>
-              <Text style={styles.quorumValue}>
-                {effectiveQuorum} validation{effectiveQuorum > 1 ? 's' : ''} requise{effectiveQuorum > 1 ? 's' : ''}
-              </Text>
+              <View style={styles.quorumEntry}>
+                <TextInput
+                  style={styles.quorumInput}
+                  value={String(effectiveQuorum)}
+                  onChangeText={(value) => {
+                    if (/^\d+$/.test(value)) {
+                      setQuorum(Math.max(1, Math.min(Number(value), maxQuorum)));
+                    }
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={String(maxQuorum).length}
+                  selectTextOnFocus
+                  editable={validators.length > 1 && !loading}
+                  accessibilityLabel="Nombre de validations requises"
+                />
+                <Text style={styles.quorumValue}>
+                  validation{effectiveQuorum > 1 ? 's' : ''} requise{effectiveQuorum > 1 ? 's' : ''}
+                </Text>
+              </View>
             </View>
             <Slider
               minimumValue={1}
@@ -408,7 +424,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 22,
   },
-  quorumValue: { fontSize: 12, color: '#6b7280', marginBottom: 8 },
+  quorumEntry: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quorumInput: {
+    minWidth: 42,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    borderRadius: 10,
+    color: DARK,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  quorumValue: { fontSize: 12, color: '#6b7280' },
   slider: { width: '100%', height: 32 },
   sliderLabels: {
     flexDirection: 'row',
