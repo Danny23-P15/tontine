@@ -947,6 +947,7 @@ class OperationDetailAPIView(APIView):
 
         # 6. Retourner le détail
         data = {
+            "id": operation.id,
             "reference": operation.reference,
             "operation_type": operation.operation_type,
             "status": operation.status,

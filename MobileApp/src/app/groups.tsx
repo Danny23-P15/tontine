@@ -1,3 +1,4 @@
+import { styles } from '@/styles/groups';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,6 @@ import {
 import MainNavigation from '../components/main-navigation';
 import { checkCanCreateGroup } from '../services/groupPermissionService';
 import { getMyGroups } from '../services/groupService';
-import { styles } from '@/styles/groups';
 
 type Group = {
   id: number;
@@ -144,7 +144,7 @@ useEffect(() => {
               accessibilityLabel="Ouvrir la boîte de réception"
               hitSlop={8}
             >
-              <Ionicons name="mail-unread-outline" size={22} color="#3f4a1f" />
+              <Ionicons name="notifications-outline" size={22} color="#3f4a1f" />
             </Pressable>
           </View>
         </View>
@@ -253,3 +253,4 @@ useEffect(() => {
     </View>
   );
 }
+// accessibilityLabel

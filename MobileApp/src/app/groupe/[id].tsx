@@ -713,6 +713,7 @@ const closeBalanceModal = () => {
   <Text style={styles.memberRole}>
     {item.role === 'INITIATOR' ? 'Administrateur' : 'Validateur'}
   </Text>
+  <Text style={styles.memberRole}>{item.phone_number}</Text>
 </View>
                 </View>
               );
