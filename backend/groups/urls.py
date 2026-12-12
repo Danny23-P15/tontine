@@ -19,6 +19,7 @@ urlpatterns = [
     path("groups/<int:group_id>/distribution/request/",RequestGroupDistributionAPIView.as_view()),
     path("operations/<str:reference>/distribution/respond/",RespondToGroupDistributionAPIView.as_view()),
     path("security-alerts/",SecurityAlertListAPIView.as_view(),name="security-alert-list"),
+    path("security-alerts/<int:alert_id>/read/", SecurityAlertMarkReadAPIView.as_view(), name="security-alert-mark-read"),
 
     path("security-alerts/<int:alert_id>/",SecurityAlertDetailAPIView.as_view(),name="security-alert-detail"),
 

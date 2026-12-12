@@ -1,152 +1,75 @@
-
 import { Ionicons } from '@expo/vector-icons';
 import { isAxiosError } from 'axios';
 import { Stack, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    FlatList,
-    Pressable,
-    RefreshControl,
-    StyleSheet,
-    Text,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 
 import {
-    getSecurityAlerts,
-    type SecurityAlert,
-    type SecurityAlertResponse,
+  getSecurityAlerts,
+  markSecurityAlertAsRead,
+  type SecurityAlert,
 } from '../services/securityAlertService';
 
 const LIME = '#c6f45a';
 const DARK = '#111827';
+const HERO = '#1b231f';
 const BG = '#f6f5f0';
 
-const getAlertIcon = (
-  type: string
-): keyof typeof Ionicons.glyphMap => {
-  switch (type) {
-    case 'HIGH_TRANSACTION_AMOUNT':
-      return 'cash-outline';
-
-    case 'HIGH_BALANCE_USAGE':
-      return 'wallet-outline';
-
-    case 'REPEATED_REQUESTS':
-      return 'repeat-outline';
-
-    case 'SYSTEMATIC_REFUSALS':
-      return 'close-circle-outline';
-
-    case 'REPEATED_ATTEMPTS':
-      return 'alert-circle-outline';
-
-    default:
-      return 'shield-checkmark-outline';
-  }
-};
-
-const getSeverity = (severity: string) => {
-  switch (severity) {
-    case 'HIGH':
-      return {
-        label: 'Élevée',
-        bg: '#fee2e2',
-        color: '#b91c1c',
-      };
-
-    case 'MEDIUM':
-      return {
-        label: 'Moyenne',
-        bg: '#ffedd5',
-        color: '#c2410c',
-      };
-
-    case 'LOW':
-      return {
-        label: 'Faible',
-        bg: '#dcfce7',
-        color: '#15803d',
-      };
-
-    default:
-      return {
-        label: severity,
-        bg: '#e5e7eb',
-        color: '#4b5563',
-      };
-  }
-};
-
-const getStatus = (status: string) => {
-  switch (status) {
-    case 'OPEN':
-      return { label: 'À examiner', color: '#dc2626' };
-
-    case 'REVIEWED':
-      return { label: 'Examinée', color: '#d97706' };
-
-    case 'RESOLVED':
-      return { label: 'Résolue', color: '#16a34a' };
-
-    default:
-      return { label: status, color: '#6b7280' };
-  }
-};
-
-const formatRelativeDate = (value: string) => {
+const formatDateTime = (value: string) => {
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return 'Date inconnue';
 
-  const diffMinutes = Math.floor(
-    (Date.now() - date.getTime()) / 60000
-  );
-
-  if (diffMinutes < 1) return 'À l’instant';
-  if (diffMinutes < 60) return `Il y a ${diffMinutes} min`;
-
-  const diffHours = Math.floor(diffMinutes / 60);
-
-  if (diffHours < 24) return `Il y a ${diffHours} h`;
-
-  const diffDays = Math.floor(diffHours / 24);
-
-  if (diffDays === 1) return 'Hier';
-  if (diffDays < 7) return `Il y a ${diffDays} j`;
-
-  return date.toLocaleDateString('fr-FR', {
+  const day = date.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
   });
+  const time = date.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return `${day}, ${time}`;
+};
+
+const getAmount = (alert: SecurityAlert): string | null => {
+  const raw = alert.details?.transaction_amount ?? alert.details?.amount;
+  const value = Number(raw);
+  if (raw === undefined || raw === null || !Number.isFinite(value)) return null;
+
+  return `${value.toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} Ar`;
 };
 
 export default function SecurityAlertsScreen() {
   const [alerts, setAlerts] = useState<SecurityAlert[]>([]);
-  const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [markingId, setMarkingId] = useState<number | null>(null);
   const [error, setError] = useState('');
+
+  const unreadCount = alerts.filter((a) => a.status === 'OPEN').length;
 
   const loadAlerts = useCallback(async (isRefresh = false) => {
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
 
       setError('');
-
-      const data: SecurityAlertResponse = await getSecurityAlerts();
-
+      const data = await getSecurityAlerts();
       setAlerts(data.results ?? []);
-      setCount(data.count ?? 0);
     } catch (err: unknown) {
       console.error('Erreur Security Alerts :', err);
-
       setError(
         (isAxiosError<{ detail?: string }>(err) &&
           typeof err.response?.data?.detail === 'string' &&
@@ -160,48 +83,37 @@ export default function SecurityAlertsScreen() {
   }, []);
 
   useEffect(() => {
-    let isActive = true;
+    void loadAlerts();
+  }, [loadAlerts]);
 
-    const fetchInitialAlerts = async () => {
-      try {
-        const data: SecurityAlertResponse = await getSecurityAlerts();
-        if (!isActive) return;
+  const handleMarkAsRead = async (alert: SecurityAlert) => {
+    if (markingId !== null) return;
 
-        setAlerts(data.results ?? []);
-        setCount(data.count ?? 0);
-      } catch (err: unknown) {
-        if (!isActive) return;
-        console.error('Erreur Security Alerts :', err);
+    try {
+      setMarkingId(alert.id);
+      await markSecurityAlertAsRead(alert.id);
 
-        setError(
-          (isAxiosError<{ detail?: string }>(err) &&
-            typeof err.response?.data?.detail === 'string' &&
-            err.response.data.detail) ||
-            'Impossible de charger les alertes de sécurité.'
-        );
-      } finally {
-        if (isActive) setLoading(false);
-      }
-    };
+      setAlerts((current) =>
+        current.map((a) =>
+          a.id === alert.id
+            ? { ...a, status: 'REVIEWED', reviewed_at: new Date().toISOString() }
+            : a
+        )
+      );
+    } catch (err: unknown) {
+      console.error('Erreur marquage alerte :', err);
+      Alert.alert('Erreur', 'Impossible de marquer cette alerte comme lue.');
+    } finally {
+      setMarkingId(null);
+    }
+  };
 
-    void fetchInitialAlerts();
-    return () => {
-      isActive = false;
-    };
-  }, []);
-
-  const renderAlert = ({
-    item,
-    index,
-  }: {
-    item: SecurityAlert;
-    index: number;
-  }) => {
-    const severity = getSeverity(item.severity);
-    const status = getStatus(item.status);
-
-    const isFirst = index === 0;
-    const isLast = index === alerts.length - 1;
+  const renderAlert = ({ item }: { item: SecurityAlert }) => {
+    const amount = getAmount(item);
+    const isUnread = item.status === 'OPEN';
+    const subtitle = [item.group_name, item.user_phone_number]
+      .filter(Boolean)
+      .join(' · ');
 
     return (
       <Pressable
@@ -212,111 +124,81 @@ export default function SecurityAlertsScreen() {
           })
         }
         style={({ pressed }) => [
-          styles.row,
-          isFirst && styles.rowFirst,
-          isLast && styles.rowLast,
-          !isLast && styles.rowBorder,
-          pressed && styles.rowPressed,
+          styles.card,
+          !isUnread && styles.cardRead,
+          pressed && { opacity: 0.85 },
         ]}
         accessibilityRole="button"
         accessibilityLabel={`Voir le détail de l'alerte : ${item.title}`}
       >
-        <View
-          style={[
-            styles.iconBox,
-            { backgroundColor: severity.bg },
-          ]}
-        >
-          <Ionicons
-            name={getAlertIcon(item.alert_type)}
-            size={23}
-            color={severity.color}
-          />
+        <View style={styles.cardTop}>
+          <View style={styles.pill}>
+            <Text style={styles.pillText}>Alerte</Text>
+          </View>
+          <Text style={styles.date}>{formatDateTime(item.created_at)}</Text>
         </View>
 
-        <View style={styles.rowBody}>
-          <Text style={styles.title}>{item.title}</Text>
+        <Text style={styles.cardTitle}>{item.title}</Text>
+        {!!subtitle && <Text style={styles.cardSubtitle}>{subtitle}</Text>}
 
-          <Text style={styles.groupName}>
-            <Ionicons name="people-outline" size={13} color="#6b7280" />
-            {' '}{item.group_name}
-          </Text>
+        {amount && <Text style={styles.amount}>{amount}</Text>}
 
-          <Text style={styles.message} numberOfLines={2}>
+        <View style={styles.motifBox}>
+          <Text style={styles.motifText}>
+            <Text style={styles.motifLabel}>Motif : </Text>
             {item.description}
           </Text>
-
-          <View style={styles.metaRow}>
-            <View
-              style={[
-                styles.severityBadge,
-                { backgroundColor: severity.bg },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.severityText,
-                  { color: severity.color },
-                ]}
-              >
-                {severity.label}
-              </Text>
-            </View>
-
-            <Text style={[styles.statusText, { color: status.color }]}>
-              {status.label}
-            </Text>
-          </View>
-
-          <Text style={styles.date}>
-            {formatRelativeDate(item.created_at)}
-          </Text>
         </View>
 
-        <Ionicons
-          name="chevron-forward"
-          size={19}
-          color="#9ca3af"
-          style={styles.arrow}
-        />
+        {isUnread ? (
+          <Pressable
+            onPress={() => handleMarkAsRead(item)}
+            disabled={markingId !== null}
+            hitSlop={8}
+            style={styles.markButton}
+            accessibilityRole="button"
+            accessibilityLabel="Marquer comme lue"
+          >
+            {markingId === item.id ? (
+              <ActivityIndicator size="small" color={DARK} />
+            ) : (
+              <Text style={styles.markText}>Marquer comme lue</Text>
+            )}
+          </Pressable>
+        ) : (
+          <View style={styles.readRow}>
+            <Ionicons name="checkmark-circle" size={16} color="#16a34a" />
+            <Text style={styles.readText}>Lue</Text>
+          </View>
+        )}
       </Pressable>
     );
   };
 
   const countLabel =
-    count === 0
-      ? 'Aucune alerte'
-      : `${count} alerte${count > 1 ? 's' : ''} détectée${count > 1 ? 's' : ''}`;
+    unreadCount === 0
+      ? 'Aucune alerte non lue'
+      : `${unreadCount} alerte${unreadCount > 1 ? 's' : ''} non lue${unreadCount > 1 ? 's' : ''}`;
 
   const Header = (
     <View>
       <View style={styles.hero}>
-        <View style={styles.heroCircle} />
+        <View style={styles.heroRing1} />
+        <View style={styles.heroRing2} />
 
-        <Text style={styles.heroEyebrow}>
-          SURVEILLANCE DES ACTIVITÉS
-        </Text>
+        <View style={styles.heroIcon}>
+          <Ionicons name="warning-outline" size={26} color="#b45309" />
+        </View>
 
-        <Text style={styles.heroTitle}>
-          Restez vigilants.
-        </Text>
-
+        <Text style={styles.heroTitle}>Opérations{'\n'}inhabituelles</Text>
         <Text style={styles.heroSubtitle}>
-          Consultez les comportements inhabituels détectés
-          dans vos groupes.
+          Consultez les transactions signalées et le motif de chaque alerte.
         </Text>
       </View>
 
-      <View style={styles.countRow}>
-        <Text style={styles.countText}>{countLabel}</Text>
-
-        <Pressable
-          onPress={() => loadAlerts(true)}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <Text style={styles.refreshText}>Actualiser</Text>
-        </Pressable>
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionTitle}>Opérations signalées</Text>
+        <Text style={styles.sectionCount}>{countLabel}</Text>
       </View>
     </View>
   );
@@ -325,12 +207,8 @@ export default function SecurityAlertsScreen() {
     return (
       <View style={styles.center}>
         <Stack.Screen options={{ headerShown: false }} />
-
         <ActivityIndicator size="large" color={DARK} />
-
-        <Text style={styles.loadingText}>
-          Chargement des alertes...
-        </Text>
+        <Text style={styles.loadingText}>Chargement des alertes...</Text>
       </View>
     );
   }
@@ -340,20 +218,17 @@ export default function SecurityAlertsScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.topBar}>
-        <View style={styles.topBarSide}>
-          <Pressable
-            onPress={() => router.back()}
-            style={styles.backButton}
-            accessibilityRole="button"
-            accessibilityLabel="Retour"
-          >
-            <Ionicons name="chevron-back" size={22} color={DARK} />
-          </Pressable>
-        </View>
+        <Pressable
+          onPress={() => router.back()}
+          style={styles.topBarSide}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Retour"
+        >
+          <Ionicons name="chevron-back" size={24} color={DARK} />
+        </Pressable>
 
-        <Text style={styles.topBarTitle}>
-          Alertes de sécurité
-        </Text>
+        <Text style={styles.topBarTitle}>Alertes d’activité</Text>
 
         <View style={styles.topBarSide} />
       </View>
@@ -376,14 +251,8 @@ export default function SecurityAlertsScreen() {
         ListEmptyComponent={
           error ? (
             <View style={styles.stateBox}>
-              <Ionicons
-                name="alert-circle-outline"
-                size={30}
-                color="#dc2626"
-              />
-
+              <Ionicons name="alert-circle-outline" size={30} color="#dc2626" />
               <Text style={styles.errorText}>{error}</Text>
-
               <Pressable
                 style={styles.retryButton}
                 onPress={() => loadAlerts()}
@@ -394,19 +263,10 @@ export default function SecurityAlertsScreen() {
             </View>
           ) : (
             <View style={styles.stateBox}>
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={38}
-                color="#65a30d"
-              />
-
-              <Text style={styles.emptyTitle}>
-                Aucune anomalie détectée
-              </Text>
-
+              <Ionicons name="shield-checkmark-outline" size={38} color="#65a30d" />
+              <Text style={styles.emptyTitle}>Aucune anomalie détectée</Text>
               <Text style={styles.emptyMessage}>
-                Les alertes de sécurité de vos groupes
-                apparaîtront ici.
+                Les alertes de sécurité de vos groupes apparaîtront ici.
               </Text>
             </View>
           )
@@ -418,245 +278,176 @@ export default function SecurityAlertsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
-
   center: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: BG,
   },
+  loadingText: { marginTop: 12, color: '#6b7280', fontSize: 13 },
+  listContent: { paddingBottom: 40, flexGrow: 1 },
 
-  loadingText: {
-    marginTop: 12,
-    color: '#6b7280',
-    fontSize: 13,
-  },
-
-  listContent: {
-    paddingBottom: 40,
-    flexGrow: 1,
-  },
-
+  // ----- Barre du haut -----
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: LIME,
     paddingTop: 54,
-    paddingBottom: 12,
-    paddingHorizontal: 18,
-    backgroundColor: BG,
+    paddingBottom: 14,
+    paddingHorizontal: 16,
   },
-
-  topBarSide: {
-    width: 60,
-    alignItems: 'flex-start',
-  },
-
+  topBarSide: { width: 40, alignItems: 'flex-start' },
   topBarTitle: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
     color: DARK,
   },
 
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#ece9df',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+  // ----- Hero sombre -----
   hero: {
-    backgroundColor: LIME,
-    paddingHorizontal: 22,
-    paddingTop: 30,
-    paddingBottom: 34,
+    backgroundColor: HERO,
+    borderRadius: 24,
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 22,
     overflow: 'hidden',
   },
-
-  heroCircle: {
+  heroRing1: {
     position: 'absolute',
-    right: -60,
-    bottom: -60,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    borderWidth: 22,
-    borderColor: 'rgba(0,0,0,0.05)',
+    right: -50,
+    top: -30,
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-
-  heroEyebrow: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: '#3f4a1f',
-    marginBottom: 10,
+  heroRing2: {
+    position: 'absolute',
+    right: -10,
+    top: 10,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.08)',
   },
-
+  heroIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: '#fcd9a0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
   heroTitle: {
-    fontSize: 32,
+    fontSize: 30,
+    lineHeight: 36,
     fontWeight: '800',
-    color: DARK,
-    marginBottom: 10,
+    color: '#ffffff',
+    marginBottom: 12,
   },
-
   heroSubtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#3f4a1f',
-    maxWidth: 280,
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#d1d5db',
   },
 
-  countRow: {
+  // ----- Titre de section -----
+  sectionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 22,
-    marginTop: 18,
-    marginBottom: 12,
+    paddingHorizontal: 18,
+    marginTop: 24,
+    marginBottom: 14,
   },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: DARK },
+  sectionCount: { fontSize: 12, fontWeight: '600', color: '#6b7280' },
 
-  countText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: DARK,
-  },
-
-  refreshText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#4b5563',
-  },
-
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 16,
+  // ----- Cartes -----
+  card: {
     backgroundColor: '#ffffff',
-    marginHorizontal: 20,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
+    borderRadius: 22,
+    borderWidth: 1,
     borderColor: '#ece9df',
+    marginHorizontal: 16,
+    marginBottom: 16,
+    padding: 18,
   },
-
-  rowFirst: {
-    borderTopWidth: 1,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-  },
-
-  rowLast: {
-    borderBottomWidth: 1,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0eee6',
-  },
-
-  rowPressed: {
-    opacity: 0.75,
-  },
-
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+  cardRead: { opacity: 0.75 },
+  cardTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 14,
+  },
+  pill: {
+    backgroundColor: '#fde8c4',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  pillText: { fontSize: 12, fontWeight: '700', color: '#b45309' },
+  date: { fontSize: 12, color: '#6b7280' },
+
+  cardTitle: { fontSize: 17, fontWeight: '800', color: DARK },
+  cardSubtitle: { fontSize: 13, color: '#6b7280', marginTop: 4 },
+
+  amount: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: DARK,
+    marginTop: 16,
+  },
+
+  motifBox: {
+    backgroundColor: '#fdf3e1',
+    borderRadius: 14,
+    padding: 14,
+    marginTop: 16,
+  },
+  motifText: { fontSize: 13, lineHeight: 20, color: '#4b5563' },
+  motifLabel: { fontWeight: '800', color: DARK },
+
+  markButton: {
+    alignSelf: 'flex-start',
+    marginTop: 16,
+    minHeight: 24,
     justifyContent: 'center',
   },
-
-  rowBody: {
-    flex: 1,
-  },
-
-  title: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: DARK,
-    marginBottom: 6,
-  },
-
-  groupName: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#6b7280',
-    marginBottom: 7,
-  },
-
-  message: {
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#4b5563',
-  },
-
-  metaRow: {
+  markText: { fontSize: 13, fontWeight: '700', color: '#4b5563' },
+  readRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
+    gap: 6,
+    marginTop: 16,
   },
+  readText: { fontSize: 13, fontWeight: '700', color: '#16a34a' },
 
-  severityBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-
-  severityText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-
-  statusText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-
-  date: {
-    fontSize: 12,
-    color: '#9ca3af',
-    marginTop: 8,
-  },
-
-  arrow: {
-    alignSelf: 'center',
-  },
-
+  // ----- États -----
   stateBox: {
     alignItems: 'center',
     paddingVertical: 50,
     paddingHorizontal: 30,
     gap: 10,
   },
-
   emptyTitle: {
     fontSize: 17,
     fontWeight: '800',
     color: DARK,
     textAlign: 'center',
   },
-
   emptyMessage: {
     fontSize: 13,
     color: '#6b7280',
     textAlign: 'center',
     lineHeight: 20,
   },
-
-  errorText: {
-    color: '#dc2626',
-    textAlign: 'center',
-    fontSize: 14,
-  },
-
+  errorText: { color: '#dc2626', textAlign: 'center', fontSize: 14 },
   retryButton: {
     backgroundColor: DARK,
     paddingVertical: 12,
@@ -664,9 +455,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginTop: 6,
   },
-
-  retryText: {
-    color: '#ffffff',
-    fontWeight: '700',
-  },
+  retryText: { color: '#ffffff', fontWeight: '700' },
 });

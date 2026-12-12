@@ -1532,3 +1532,25 @@ class SecurityAlertDetailAPIView(APIView):
         }
 
         return Response(data, status=status.HTTP_200_OK)
+
+class SecurityAlertMarkReadAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, alert_id):
+        alert = get_security_alert_detail(
+            user=request.user,
+            alert_id=alert_id
+        )
+
+        if not alert:
+            return Response(
+                {"detail": "Alerte introuvable."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        if alert.status == SecurityAlert.Status.OPEN:
+            alert.status = SecurityAlert.Status.REVIEWED
+            alert.reviewed_at = timezone.now()
+            alert.save(update_fields=["status", "reviewed_at"])
+
+        return Response({"detail": "Alerte marquée comme lue."})
