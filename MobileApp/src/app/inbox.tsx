@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 
 import { getNotificationInbox } from '../services/notificationService';
-
+import { getSecurityAlerts } from '../services/securityAlertService';
 // StyleSheet.create
 
 type NotificationItem = {
@@ -85,6 +85,8 @@ export default function InboxScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
+const [totalAlerts, setTotalAlerts] = useState(0);
 
   const loadNotifications = useCallback(async (isRefresh = false) => {
     try {
@@ -96,7 +98,17 @@ export default function InboxScreen() {
 
       setError('');
 
-      const data: InboxResponse = await getNotificationInbox();
+      const [data, alertsData]: [InboxResponse, Awaited<ReturnType<typeof getSecurityAlerts>> | null] =
+  await Promise.all([
+    getNotificationInbox(),
+    // une erreur sur les alertes ne doit pas bloquer l'inbox
+    getSecurityAlerts().catch(() => null),
+  ]);
+
+setUnreadAlerts(
+  alertsData?.results.filter((a) => a.status === 'OPEN').length ?? 0
+);
+setTotalAlerts(alertsData?.count ?? 0);
 
       setNotifications(data.results ?? []);
       setCount(data.count ?? 0);
@@ -206,6 +218,7 @@ return (
       </View>
 
       {/* Compteur */}
+      
       <View style={styles.countRow}>
         <Text style={styles.countText}>{countLabel}</Text>
         <Pressable
@@ -215,7 +228,32 @@ return (
         >
           <Text style={styles.refreshText}>Actualiser</Text>
         </Pressable>
+        
       </View>
+      {totalAlerts > 0 && (
+  <Pressable
+    style={({ pressed }) => [styles.alertBanner, pressed && { opacity: 0.8 }]}
+    onPress={() => router.push('/security-alerts')}
+    accessibilityRole="button"
+    accessibilityLabel="Voir les opérations inhabituelles"
+  >
+    <View style={styles.alertIconBox}>
+      <Ionicons name="warning-outline" size={22} color="#c2570c" />
+    </View>
+
+    <View style={styles.alertBody}>
+      <Text style={styles.alertTitle}>Opérations inhabituelles et anomalies</Text>
+      <Text style={styles.alertSubtitle}>
+        {unreadAlerts > 0
+          ? `${unreadAlerts} alerte${unreadAlerts > 1 ? 's' : ''} non lue${unreadAlerts > 1 ? 's' : ''}`
+          : `${totalAlerts} alerte${totalAlerts > 1 ? 's' : ''} consultée${totalAlerts > 1 ? 's' : ''}`}
+      </Text>
+    </View>
+
+    <Ionicons name="chevron-forward" size={20} color="#111827" />
+  </Pressable>
+)}
+      
     </View>
   );
 

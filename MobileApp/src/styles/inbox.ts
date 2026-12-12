@@ -138,4 +138,29 @@ export const styles = StyleSheet.create({
     marginTop: 6,
   },
   retryText: { color: '#ffffff', fontWeight: '700' },
+
+    // ----- Bandeau "Opérations inhabituelles" -----
+  alertBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#fff1e0',
+    borderWidth: 1,
+    borderColor: '#f9d9ab',
+    borderRadius: 18,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    padding: 14,
+  },
+  alertIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#fcd9a0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  alertBody: { flex: 1 },
+  alertTitle: { fontSize: 15, fontWeight: '800', color: DARK },
+  alertSubtitle: { fontSize: 14, color: '#4b5563', marginTop: 2 },
 });
