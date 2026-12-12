@@ -1,3 +1,4 @@
+import { styles } from '@/styles/initiated';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -7,12 +8,11 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  StyleSheet,
   Text,
-  View,
+  View
 } from 'react-native';
-
 import MainNavigation from '../../components/main-navigation';
+import { cancelGroupCreation } from '../../services/groupCreationService';
 import { getMyInitiatedOperations } from '../../services/groupService';
 import { cancelOperation } from '../../services/operationService';
 
@@ -125,6 +125,14 @@ const OPERATION_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   GROUP_CREATION: 'people-outline',
 };
 
+const TEMP_GROUP_PREFIX = 'temp-group-';
+
+const getTempGroupId = (reference: string): number | null => {
+  if (!reference.startsWith(TEMP_GROUP_PREFIX)) return null;
+  const id = Number(reference.slice(TEMP_GROUP_PREFIX.length));
+  return Number.isInteger(id) ? id : null;
+};
+
 export default function InitiatedOperationsScreen() {
   const [operations, setOperations] = useState<Operation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -174,49 +182,62 @@ export default function InitiatedOperationsScreen() {
     });
   };
 
-  const handleCancelOperation = (item: Operation) => {
-    Alert.alert(
-      'Annuler la demande',
-      `Voulez-vous vraiment annuler cette opération (${item.reference}) ?`,
-      [
-        { text: 'Non', style: 'cancel' },
-        {
-          text: 'Oui, annuler',
-          style: 'destructive',
-          onPress: async () => {
-            if (cancellingReference !== null) return;
+const handleCancelOperation = (item: Operation) => {
+  const isGroupCreation = item.operation_type === 'GROUP_CREATION';
 
-            try {
-              setCancellingReference(item.reference);
+  Alert.alert(
+    'Annuler la demande',
+    isGroupCreation
+      ? `Voulez-vous vraiment annuler la création du groupe « ${item.group_name} » ?`
+      : `Voulez-vous vraiment annuler cette opération (${item.reference}) ?`,
+    [
+      { text: 'Non', style: 'cancel' },
+      {
+        text: 'Oui, annuler',
+        style: 'destructive',
+        onPress: async () => {
+          if (cancellingReference !== null) return;
 
-              const result = await cancelOperation(item.reference);
+          try {
+            setCancellingReference(item.reference);
 
-              Alert.alert(
-                'Demande annulée',
-                result?.detail ?? 'La demande a été annulée avec succès.'
-              );
-
-              await loadOperations();
-            } catch (error: any) {
-              console.error(
-                'Erreur d’annulation :',
-                error.response?.data ?? error.message
-              );
-
-              Alert.alert(
-                'Erreur',
-                error.response?.data?.detail ??
-                  'Impossible d’annuler cette opération.'
-              );
-            } finally {
-              setCancellingReference(null);
+            let result;
+            if (isGroupCreation) {
+              const tempGroupId = getTempGroupId(item.reference);
+              if (tempGroupId === null) {
+                throw new Error('Identifiant de la demande invalide.');
+              }
+              result = await cancelGroupCreation(tempGroupId);
+            } else {
+              result = await cancelOperation(item.reference);
             }
-          },
-        },
-      ]
-    );
-  };
 
+            Alert.alert(
+              'Demande annulée',
+              result?.detail ?? 'La demande a été annulée avec succès.'
+            );
+
+            await loadOperations();
+          } catch (error: any) {
+            console.error(
+              'Erreur d’annulation :',
+              error.response?.data ?? error.message
+            );
+
+            Alert.alert(
+              'Erreur',
+              error.response?.data?.detail ??
+                error.message ??
+                'Impossible d’annuler cette demande.'
+            );
+          } finally {
+            setCancellingReference(null);
+          }
+        },
+      },
+    ]
+  );
+};
   const filteredOperations = operations.filter((op) => {
     if (tab === 'pending') return op.status === 'PENDING';
     if (tab === 'finished') return op.status !== 'PENDING';
@@ -436,187 +457,3 @@ export default function InitiatedOperationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: BG,
-  },
-  helper: { marginTop: 12, color: '#6b7280' },
-  listContent: { paddingBottom: 40, flexGrow: 1 },
-
-  // ----- Barre du haut -----
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: 54,
-    paddingBottom: 12,
-    paddingHorizontal: 18,
-    backgroundColor: BG,
-  },
-  topBarSide: { width: 60, alignItems: 'flex-start' },
-  topBarSideRight: { alignItems: 'flex-end' },
-  topBarTitle: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 16,
-    fontWeight: '700',
-    color: DARK,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#ece9df',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countBadge: {
-    minWidth: 32,
-    height: 32,
-    paddingHorizontal: 8,
-    borderRadius: 16,
-    backgroundColor: LIME,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  countBadgeText: { fontSize: 14, fontWeight: '800', color: DARK },
-
-  // ----- Hero -----
-  hero: {
-    backgroundColor: DARK,
-    paddingHorizontal: 22,
-    paddingTop: 30,
-    paddingBottom: 56,
-  },
-  heroEyebrow: {
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: '#9ca3af',
-    marginBottom: 12,
-  },
-  heroTitle: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '800',
-    color: '#ffffff',
-    marginBottom: 12,
-  },
-  heroSubtitle: { fontSize: 15, lineHeight: 22, color: '#d1d5db', maxWidth: 300 },
-
-  // ----- Onglets -----
-  tabsCard: {
-    flexDirection: 'row',
-    backgroundColor: '#ffffff',
-    marginHorizontal: 20,
-    marginTop: -30,
-    marginBottom: 18,
-    padding: 5,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#ece9df',
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  tabActive: { backgroundColor: BG },
-  tabText: { fontSize: 14, fontWeight: '600', color: '#6b7280' },
-  tabTextActive: { color: DARK, fontWeight: '800' },
-
-  error: { color: '#dc2626', marginHorizontal: 22, marginBottom: 12 },
-
-  // ----- Cartes -----
-  card: {
-    backgroundColor: '#ffffff',
-    marginHorizontal: 20,
-    marginBottom: 14,
-    padding: 16,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#ece9df',
-  },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBox: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardTitleBox: { flex: 1 },
-  cardEyebrow: { fontSize: 11, color: '#6b7280', marginBottom: 3 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: DARK },
-  statusPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    alignSelf: 'flex-start',
-  },
-  statusPillText: { fontSize: 11, fontWeight: '700' },
-
-  groupBox: {
-    backgroundColor: '#f5f4ef',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    marginTop: 14,
-    marginBottom: 16,
-  },
-  groupBoxText: { fontSize: 13, color: '#6b7280' },
-
-  progressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  progressLabel: { fontSize: 12, color: '#6b7280' },
-  progressCount: { fontSize: 12, fontWeight: '700', color: DARK },
-  progressTrack: {
-    height: 7,
-    backgroundColor: '#ece9df',
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  progressFill: { height: '100%', borderRadius: 10 },
-
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  footerText: { fontSize: 11, color: '#6b7280' },
-  expirationText: { fontSize: 11, color: '#c2570c', marginTop: 3 },
-  footerPercent: { fontSize: 11, fontWeight: '700', color: '#6b7280' },
-
-  // ----- Annulation -----
-  cancelButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#fee2e2',
-    paddingVertical: 13,
-    borderRadius: 14,
-    marginTop: 16,
-  },
-  cancelButtonText: { color: '#b91c1c', fontSize: 14, fontWeight: '700' },
-  disabled: { opacity: 0.6 },
-
-  // ----- Vide -----
-  emptyBox: { alignItems: 'center', paddingVertical: 50, gap: 10 },
-  empty: { textAlign: 'center', color: '#6b7280' },
-});
