@@ -3,10 +3,11 @@
 from datetime import datetime, time, timedelta
 from django.utils import timezone
 from django.db import transaction
+# from groups.serializers import operation
 from groups.services.group_rules import *
 from groups.models import Operation, OperationType, OperationStatus, GroupMembership, GroupRole, OperationValidation, ValidationStatus
 import uuid
-from groups.services.security_detection import detect_financial_anomalies
+from groups.services.security_detection import detect_financial_anomalies, detect_repeated_requests
 from notifications.services.operation_notifications import notify_operation_status
 from notifications.constants import OperationEvent
 from django.contrib.auth import get_user_model
@@ -32,6 +33,7 @@ from groups.utils import generate_reference  # on va la créer juste après
 from groups.services.group_rules import can_add_validator, can_remove_validator
 from groups.services.group_rules import can_delete_group
 from django.db import transaction
+
 
 
 import uuid
@@ -557,6 +559,9 @@ def request_transaction(
             reason=reason,
             reference=f"TXN-{uuid.uuid4().hex[:8]}"
         )
+
+        # Détecter les demandes de transaction répétées
+        detect_repeated_requests(operation)
 
         # Valeur par défaut
         group_balance_at_request = None

@@ -1,16 +1,27 @@
 import logging
 from decimal import Decimal
+from datetime import timedelta
 
-from groups.models import Transaction, SecurityAlert
+from groups.models import OperationStatus, Transaction, SecurityAlert
+
+from datetime import timedelta
+
+from django.utils import timezone
+
+from groups.models import (
+    Transaction,
+    SecurityAlert,
+    Operation,
+    GroupMembership,
+    GroupRole,
+)
 
 logger = logging.getLogger(__name__)
 
 
-from django.contrib.auth import get_user_model
 
 from groups.models import GroupMembership, GroupRole
 
-User = get_user_model()
 
 
 def get_security_alerts(user):
@@ -181,3 +192,201 @@ def get_security_alert_detail(user, alert_id):
     ).first()
 
     return alert
+
+
+def detect_repeated_requests(operation):
+    """
+    Détecte au moins 3 demandes de transaction effectuées
+    par le même initiateur dans un même groupe en 10 minutes.
+
+    Les demandes annulées ne sont pas comptabilisées.
+    Cette détection ne bloque jamais les opérations.
+    """
+
+    try:
+        # Cette détection concerne uniquement les transactions.
+        if operation.operation_type != "TRANSACTION":
+            return 0
+
+        # Début de la période de surveillance.
+        window_start = operation.created_at - timedelta(minutes=10)
+
+        # Rechercher les demandes de transaction similaires
+        # par leur initiateur et leur groupe.
+        requests = Operation.objects.filter(
+            group=operation.group,
+            initiator_phone_number=operation.initiator_phone_number,
+            operation_type="TRANSACTION",
+            created_at__gte=window_start,
+            created_at__lte=operation.created_at,
+        ).exclude(
+            status=OperationStatus.CANCELLED
+        )
+
+        total_requests = requests.count()
+
+        # Il faut au moins 3 demandes.
+        if total_requests < 3:
+            return 0
+
+        # Éviter de créer plusieurs alertes pour la même période.
+        existing_alert = SecurityAlert.objects.filter(
+            group=operation.group,
+            alert_type=SecurityAlert.AlertType.REPEATED_REQUESTS,
+            created_at__gte=window_start,
+            user_phone_number=operation.initiator_phone_number,
+        ).exists()
+
+        if existing_alert:
+            return 0
+
+        # Créer l'alerte.
+        SecurityAlert.objects.create(
+            group=operation.group,
+            operation=operation,
+            user_phone_number=operation.initiator_phone_number,
+            alert_type=SecurityAlert.AlertType.REPEATED_REQUESTS,
+            severity=SecurityAlert.Severity.MEDIUM,
+            title="Demandes de transaction répétées",
+            description=(
+                f"L'initiateur a effectué {total_requests} demandes "
+                f"de transaction en moins de 10 minutes dans ce groupe."
+            ),
+            details={
+                "initiator_phone_number": operation.initiator_phone_number,
+                "total_requests": total_requests,
+                "period_minutes": 10,
+            }
+        )
+
+        logger.warning(
+            "Demandes de transaction répétées détectées "
+            "pour le groupe %s et l'initiateur %s",
+            operation.group_id,
+            operation.initiator_phone_number
+        )
+
+        return 1
+
+    except Exception:
+        logger.exception(
+            "Erreur lors de la détection des demandes répétées "
+            "pour l'opération %s",
+            operation.reference
+        )
+        return 0
+
+
+def detect_repeated_attempts(operation):
+    """
+    Détecte au moins 3 nouvelles demandes de transaction
+    similaires après le rejet d'une première transaction,
+    dans un délai de 24 heures.
+
+    Une transaction est similaire si elle possède :
+    - le même groupe ;
+    - le même initiateur ;
+    - le même destinataire ;
+    - le même montant.
+
+    Le motif n'est pas pris en compte.
+    Cette détection ne bloque jamais les demandes.
+    """
+
+    try:
+        if operation.operation_type != "TRANSACTION":
+            return 0
+
+        transaction = Transaction.objects.filter(
+            operation=operation
+        ).first()
+
+        if not transaction:
+            return 0
+
+        # Rechercher une transaction similaire précédemment rejetée.
+        rejected_operation = Operation.objects.filter(
+            group=operation.group,
+            initiator_phone_number=operation.initiator_phone_number,
+            operation_type="TRANSACTION",
+            status=OperationStatus.REJECTED,
+            resolved_at__gte=operation.created_at - timedelta(hours=24),
+            resolved_at__lt=operation.created_at,
+            transaction__recipient_phone_number=transaction.recipient_phone_number,
+            transaction__amount=transaction.amount,
+        ).order_by("-resolved_at").first()
+
+        if not rejected_operation:
+            return 0
+
+        rejection_date = rejected_operation.resolved_at
+
+        # Compter les nouvelles demandes similaires après le refus.
+        repeated_requests = Operation.objects.filter(
+            group=operation.group,
+            initiator_phone_number=operation.initiator_phone_number,
+            operation_type="TRANSACTION",
+            created_at__gt=rejection_date,
+            created_at__lte=operation.created_at,
+            transaction__recipient_phone_number=transaction.recipient_phone_number,
+            transaction__amount=transaction.amount,
+        )
+
+        total_attempts = repeated_requests.count()
+
+        # Il faut au moins 3 nouvelles demandes.
+        if total_attempts < 3:
+            return 0
+
+        # Éviter plusieurs alertes pour le même refus initial.
+        existing_alert = SecurityAlert.objects.filter(
+            group=operation.group,
+            alert_type=SecurityAlert.AlertType.REPEATED_ATTEMPTS,
+            user_phone_number=operation.initiator_phone_number,
+            details__rejected_operation_id=rejected_operation.id,
+        ).exists()
+
+        if existing_alert:
+            return 0
+
+        # Créer l'alerte.
+        SecurityAlert.objects.create(
+            group=operation.group,
+            operation=operation,
+            user_phone_number=operation.initiator_phone_number,
+            alert_type=SecurityAlert.AlertType.REPEATED_ATTEMPTS,
+            severity=SecurityAlert.Severity.HIGH,
+            title="Tentatives répétées après un refus",
+            description=(
+                f"L'initiateur a soumis {total_attempts} nouvelles "
+                f"demandes de transaction similaires après le rejet "
+                f"de l'opération {rejected_operation.reference}, "
+                f"dans un délai de 24 heures."
+            ),
+            details={
+                "initiator_phone_number": operation.initiator_phone_number,
+                "recipient_phone_number": transaction.recipient_phone_number,
+                "amount": str(transaction.amount),
+                "rejected_operation_id": rejected_operation.id,
+                "rejected_operation_reference": rejected_operation.reference,
+                "total_attempts": total_attempts,
+                "period_hours": 24,
+            }
+        )
+
+        logger.warning(
+            "Tentatives répétées après refus détectées pour "
+            "le groupe %s et l'initiateur %s",
+            operation.group_id,
+            operation.initiator_phone_number
+        )
+
+        return 1
+
+    except Exception:
+        logger.exception(
+            "Erreur lors de la détection des tentatives répétées "
+            "après refus pour l'opération %s",
+            operation.reference
+        )
+        return 0
