@@ -9,6 +9,7 @@ export type StatisticsData = {
   total_transactions: number;
   successful_transactions: number;
   failed_transactions: number;
+  expired_transactions: number;
   success_rate: number;
   chart: {
     period: StatisticsPeriod;

@@ -7,6 +7,42 @@ const MUTED = '#6b7280';
 const BG = '#f6f5f0';
 
 export const styles = StyleSheet.create({
+
+    pieContainer: {
+    alignItems: 'center',
+    marginTop: 20,
+    marginBottom: 6,
+  },
+  pieCenterValue: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: DARK,
+  },
+  pieCenterLabel: {
+    fontSize: 10,
+    color: MUTED,
+    marginTop: 2,
+  },
+  pieLegend: {
+    marginTop: 16,
+    gap: 10,
+  },
+  pieLegendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  pieLegendLabel: {
+    flex: 1,
+    fontSize: 13,
+    color: DARK,
+    fontWeight: '600',
+  },
+  pieLegendValue: {
+    fontSize: 13,
+    color: MUTED,
+    fontWeight: '700',
+  },
   container: {
     flex: 1,
     backgroundColor: BG,

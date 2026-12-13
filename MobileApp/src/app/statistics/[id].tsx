@@ -12,7 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { BarChart } from 'react-native-gifted-charts';
+import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { styles } from '@/styles/statistics';
 
 import {
@@ -20,6 +20,14 @@ import {
   StatisticsPeriod,
   getGroupStatistics,
 } from '../../services/statisticsService';
+
+const STATUS_COLORS = {
+  success: '#84cc16',
+  rejected: '#dc2626',
+  expired: '#f59e0b',
+};
+
+// maxChartValue
 
 const LIME = '#c6f45a';
 const DARK = '#111827';
@@ -132,6 +140,18 @@ export default function GroupStatisticsScreen() {
     const maxVal = Math.max(0, ...chartData.map((item) => item.value));
     return maxVal > 0 ? Math.ceil(maxVal * 1.15) : 10;
   }, [chartData]);
+
+    const pieData = useMemo(() => {
+    if (!statistics) return [];
+
+    return [
+      { key: 'success', label: 'Réussies', value: statistics.successful_transactions, color: STATUS_COLORS.success },
+      { key: 'rejected', label: 'Refusées', value: statistics.failed_transactions, color: STATUS_COLORS.rejected },
+      { key: 'expired', label: 'Expirées', value: statistics.expired_transactions ?? 0, color: STATUS_COLORS.expired },
+    ];
+  }, [statistics]);
+
+  const pieTotal = pieData.reduce((sum, item) => sum + item.value, 0);
 
   const chartWidth = Math.max(200, screenWidth - 74);
 
@@ -307,6 +327,64 @@ export default function GroupStatisticsScreen() {
             </Text>
           </View>
 
+                    {/* Répartition des transactions */}
+          <View style={styles.chartCard}>
+            <View style={styles.chartHeader}>
+              <View>
+                <Text style={styles.chartTitle}>Répartition</Text>
+                <Text style={styles.chartSubtitle}>
+                  Réussies, refusées et expirées
+                </Text>
+              </View>
+              <View style={styles.chartIcon}>
+                <Ionicons name="pie-chart" size={20} color={DARK} />
+              </View>
+            </View>
+
+            {pieTotal > 0 ? (
+              <>
+                <View style={styles.pieContainer}>
+                  <PieChart
+                    data={pieData.filter((item) => item.value > 0)}
+                    donut
+                    radius={85}
+                    innerRadius={55}
+                    innerCircleColor="#ffffff"
+                    isAnimated={false}
+                    centerLabelComponent={() => (
+                      <View style={{ alignItems: 'center' }}>
+                        <Text style={styles.pieCenterValue}>{pieTotal}</Text>
+                        <Text style={styles.pieCenterLabel}>transactions</Text>
+                      </View>
+                    )}
+                  />
+                </View>
+
+                <View style={styles.pieLegend}>
+                  {pieData.map((item) => {
+                    const percent = Math.round((item.value / pieTotal) * 100);
+                    return (
+                      <View key={item.key} style={styles.pieLegendRow}>
+                        <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                        <Text style={styles.pieLegendLabel}>{item.label}</Text>
+                        <Text style={styles.pieLegendValue}>
+                          {item.value} · {percent} %
+                        </Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </>
+            ) : (
+              <View style={styles.emptyChart}>
+                <Ionicons name="pie-chart-outline" size={38} color="#9ca3af" />
+                <Text style={styles.emptyChartText}>
+                  Aucune transaction à afficher.
+                </Text>
+              </View>
+            )}
+          </View>
+
           {/* Graphique */}
           <View style={styles.chartCard}>
             <View style={styles.chartHeader}>
@@ -436,6 +514,7 @@ export default function GroupStatisticsScreen() {
           </Text>
         </ScrollView>
       ) : null}
+      
     </View>
   );
 }

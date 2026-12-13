@@ -1182,6 +1182,15 @@ class GroupStatisticsAPIView(APIView):
             operation__status=OperationStatus.REJECTED
         ).count()
 
+
+        expired = transactions.filter(
+            Q(operation__status=OperationStatus.EXPIRED)
+            | Q(
+                operation__status=OperationStatus.PENDING,
+                operation__expires_at__lte=timezone.now(),
+            )
+        ).count()
+
         # 6. Calcul du taux de réussite
         total_resolved = successful + failed
 
@@ -1340,6 +1349,7 @@ class GroupStatisticsAPIView(APIView):
             "total_transactions": total_resolved,
             "successful_transactions": successful,
             "failed_transactions": failed,
+            "expired_transactions": expired,
             "success_rate": round(success_rate, 2),
             "chart": {
                 "period": period,
