@@ -716,6 +716,23 @@ const canDistribute =
 
 <Pressable
   style={styles.statsLinkCard}
+  onPress={() => router.push(`/groupe/transactions/${group.id}`)}
+  accessibilityRole="button"
+>
+  <View style={styles.statsLinkIcon}>
+    <Ionicons name="receipt-outline" size={20} color="#ffffff" />
+  </View>
+  <View style={styles.statsLinkInfo}>
+    <Text style={styles.statsLinkTitle}>Historique des transactions</Text>
+    <Text style={styles.statsLinkSubtitle}>
+      Consultez les transactions de ce groupe
+    </Text>
+  </View>
+  <Ionicons name="chevron-forward" size={18} color="#6b7280" />
+</Pressable>
+
+<Pressable
+  style={styles.statsLinkCard}
   onPress={() => router.push(`/operations-statistics/${group.id}`)}
   accessibilityRole="button"
 >

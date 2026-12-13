@@ -22,7 +22,18 @@ const OPERATION_LABELS: Record<string, string> = {
   REMOVE_VALIDATOR: 'Suppression de validateur',
   DELETE_GROUP: 'Suppression du groupe',
   TRANSACTION: 'Transaction',
+  DISTRIBUTION: 'Distribution du solde',
   GROUP_CREATION: 'Création du groupe',
+};
+
+const formatAmount = (value: string | null) => {
+  if (value === null || value === undefined) return null;
+  const n = Number(value);
+  if (Number.isNaN(n)) return null;
+  return `${n.toLocaleString('fr-FR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} Ar`;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -80,7 +91,7 @@ export default function GroupOperationsScreen() {
         (typeFilter === 'add' && operationType === 'ADD_VALIDATOR') ||
         (typeFilter === 'remove' &&
           (operationType === 'REMOVE_VALIDATOR' || operationType === 'DELETE_GROUP')) ||
-        (typeFilter === 'transaction' && operationType === 'TRANSACTION');
+        (typeFilter === 'transaction' && (operationType === 'TRANSACTION' || operationType === 'DISTRIBUTION'));
 
       if (!matchesType) return false;
       if (!dateThreshold) return true;
@@ -146,6 +157,8 @@ useEffect(() => {
 
   const renderOperation = ({ item }: { item: GroupOperation }) => {
     const status = item.status.toUpperCase();
+    const amount = formatAmount(item.amount);
+
     const statusColor =
       status === 'COMPLETED' || status === 'APPROVED'
         ? '#2f7d4a'
@@ -154,6 +167,13 @@ useEffect(() => {
           : status === 'PENDING'
             ? '#a16207'
             : '#6b7280';
+
+    <View style={styles.details}>
+      {amount && <DetailRow label="Montant" value={amount} />}
+      <DetailRow label="Initiée par" value={item.initiator_phone_number} />
+      <DetailRow label="Date" value={formatDate(item.created_at)} />
+      {/* ...le reste inchangé */}
+    </View>
 
     return (
       

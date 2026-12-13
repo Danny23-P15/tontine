@@ -885,6 +885,14 @@ class ValidatorSuggestionsAPIView(APIView):
 
         return Response({"results": results})
 
+def get_operation_amount(operation):
+    """Montant d'une opération financière (transaction ou distribution), sinon None."""
+    tx = getattr(operation, "transaction", None)
+    if tx is not None:
+        return str(tx.amount)
+
+    amount = (operation.payload or {}).get("amount")
+    return str(amount) if amount is not None else None
     
 class GroupOperationsAPIView(APIView):
     permission_classes = [IsAuthenticated]
@@ -917,7 +925,7 @@ class GroupOperationsAPIView(APIView):
         # Récupérer les opérations du groupe
         operations = Operation.objects.filter(
             group=group
-        )
+        ).select_related("transaction")
 
         # Récupérer le texte de recherche
         search = request.query_params.get("search", "").strip()
@@ -937,6 +945,7 @@ class GroupOperationsAPIView(APIView):
                 "operation_type": operation.operation_type,
                 "status": operation.status,
                 "initiator_phone_number": operation.initiator_phone_number,
+                "amount": get_operation_amount(operation),
                 "created_at": operation.created_at,
                 "expires_at": operation.expires_at,
                 "completed_at": operation.completed_at,

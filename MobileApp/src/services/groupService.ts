@@ -4,6 +4,7 @@ export type GroupOperation = {
   operation_type: string;
   status: string;
   initiator_phone_number: string;
+  amount: number;
   created_at: string;
   expires_at: string | null;
   completed_at: string | null;
