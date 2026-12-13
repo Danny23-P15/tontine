@@ -7,9 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 
 import MainNavigation from '../components/main-navigation';
 import { useAuth } from '../context/AuthContext';

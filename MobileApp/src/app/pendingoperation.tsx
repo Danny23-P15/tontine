@@ -12,10 +12,9 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 
 import { respondToOperation } from '@/services/operationService';
 import { respondToGroupCreation } from '../services/groupService';

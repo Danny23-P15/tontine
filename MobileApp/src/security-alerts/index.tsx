@@ -9,9 +9,9 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 
 import {
   getSecurityAlerts,

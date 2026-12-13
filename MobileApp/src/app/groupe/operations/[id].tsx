@@ -8,10 +8,9 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 
 import { getGroupOperations, GroupOperation } from '../../../services/groupService';
 

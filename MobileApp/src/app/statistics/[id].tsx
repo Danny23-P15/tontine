@@ -8,10 +8,10 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 import { BarChart, PieChart } from 'react-native-gifted-charts';
 import { styles } from '@/styles/statistics';
 

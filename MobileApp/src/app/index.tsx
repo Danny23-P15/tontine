@@ -1,4 +1,5 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 import { router } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 

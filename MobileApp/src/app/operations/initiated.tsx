@@ -8,9 +8,9 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  Text,
   View
 } from 'react-native';
+import { Text, TextInput } from '@/components/app-text';
 import MainNavigation from '../../components/main-navigation';
 import { cancelGroupCreation } from '../../services/groupCreationService';
 import { getMyInitiatedOperations } from '../../services/groupService';

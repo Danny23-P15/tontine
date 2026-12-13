@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
-
+import { Text, TextInput } from '@/components/app-text';
 
 export default function ConnecteScreen() {
   const { user, logout } = useAuth();

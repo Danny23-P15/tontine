@@ -6,10 +6,10 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
 import { styles } from '@/styles/statistics';
+import { Text } from '@/components/app-text';
 
 import {
   OperationStatisticsData,

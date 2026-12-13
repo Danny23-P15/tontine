@@ -8,9 +8,9 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/app-text';
 
 import { getNotificationInbox } from '../services/notificationService';
 import { getSecurityAlerts } from '../services/securityAlertService';

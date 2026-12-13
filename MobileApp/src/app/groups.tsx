@@ -7,12 +7,12 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  Text,
   View,
 } from 'react-native';
 import MainNavigation from '../components/main-navigation';
 import { checkCanCreateGroup } from '../services/groupPermissionService';
 import { getMyGroups } from '../services/groupService';
+import { Text } from '@/components/app-text';
 
 type Group = {
   id: number;
