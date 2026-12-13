@@ -8,6 +8,10 @@ from groups.services.operation_service import request_delete_group
 from groups.services.operation_validation import respond_to_add_validator_request, respond_to_delete_group_request, respond_to_remove_validator_request, respond_to_transaction_request
 from rest_framework import status
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from core.models import User
+
+
 
 class RespondOperationAPIView(APIView):
     permission_classes = [IsAuthenticated]
