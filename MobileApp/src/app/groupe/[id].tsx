@@ -16,6 +16,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { getGroupOperationStatistics } from '../../services/operationStatisticsService';
 
 import { requestGroupDistribution } from '../../services/distributionService';
 import { getGroupDetail } from '../../services/groupDetailService';
@@ -25,7 +26,7 @@ import {
   requestDeleteGroup,
   requestRemoveValidator,
 } from '../../services/groupService';
-import {
+import {  
   searchValidators,
   type ValidatorSuggestion,
 } from '../../services/validatorService';
@@ -669,6 +670,23 @@ const closeBalanceModal = () => {
   <Ionicons name="chevron-forward" size={18} color="#6b7280" />
 </Pressable>
 
+<Pressable
+  style={styles.statsLinkCard}
+  onPress={() => router.push(`/operations-statistics/${group.id}`)}
+  accessibilityRole="button"
+>
+  <View style={styles.statsLinkIcon}>
+    <Ionicons name="git-compare-outline" size={20} color="#ffffff" />
+  </View>
+  <View style={styles.statsLinkInfo}>
+    <Text style={styles.statsLinkTitle}>Statistiques des opérations</Text>
+    <Text style={styles.statsLinkSubtitle}>
+      Validateurs et gestion du groupe
+    </Text>
+  </View>
+  <Ionicons name="chevron-forward" size={18} color="#6b7280" />
+</Pressable>
+
         {/* ===== Membres ===== */}
         <View style={styles.sectionHeader}>
           <View>
@@ -1244,4 +1262,4 @@ function InfoRow({
 }
 
 
-//Historique
+//Statistiques financières

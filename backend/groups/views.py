@@ -46,6 +46,8 @@ from groups.services import (
 )
 from groups.services.group_rules import can_add_validator_to_temp_group
 from groups.services.security_detection import get_security_alert_detail, get_security_alerts
+from django.db.models import Count
+
 
 
 create_group_request = gc.create_group_request
@@ -65,6 +67,67 @@ respond_to_add_validator_request = ov.respond_to_add_validator_request
 respond_to_remove_validator_request = ov.respond_to_remove_validator_request
 respond_to_delete_group_request = ov.respond_to_delete_group_request
 respond_to_transaction_request = ov.respond_to_transaction_request
+
+NON_FINANCIAL_OPERATION_TYPES = [
+    OperationType.ADD_VALIDATOR,
+    OperationType.REMOVE_VALIDATOR,
+    OperationType.DELETE_GROUP,
+]
+
+SUCCESSFUL_STATUSES = [OperationStatus.COMPLETED, OperationStatus.APPROVED]
+
+
+class GroupOperationStatisticsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, group_id):
+        phone = request.user.phone_number
+        group = get_object_or_404(ValidationGroup, id=group_id)
+
+        is_initiator = group.initiator_phone_number == phone
+        is_member = GroupMembership.objects.filter(
+            group=group, phone_number=phone, left_at__isnull=True
+        ).exists()
+
+        if not (is_initiator or is_member):
+            return Response(
+                {"detail": "Vous n'avez pas accès aux statistiques de ce groupe."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        operations = Operation.objects.filter(
+            group=group,
+            operation_type__in=NON_FINANCIAL_OPERATION_TYPES,
+        )
+
+        counts = operations.aggregate(
+            total=Count("id"),
+            successful=Count("id", filter=Q(status__in=SUCCESSFUL_STATUSES)),
+            rejected=Count("id", filter=Q(status=OperationStatus.REJECTED)),
+            pending=Count("id", filter=Q(status=OperationStatus.PENDING)),
+        )
+
+        by_type = {
+            row["operation_type"]: row["count"]
+            for row in operations.values("operation_type").annotate(count=Count("id"))
+        }
+
+        resolved = counts["successful"] + counts["rejected"]
+        success_rate = round(counts["successful"] / resolved * 100, 2) if resolved else 0
+
+        return Response({
+            "group_id": group.id,
+            "group_name": group.group_name,
+            "total_operations": counts["total"],
+            "successful_operations": counts["successful"],
+            "rejected_operations": counts["rejected"],
+            "pending_operations": counts["pending"],
+            "success_rate": success_rate,
+            "by_type": [
+                {"operation_type": t, "count": by_type.get(t, 0)}
+                for t in NON_FINANCIAL_OPERATION_TYPES
+            ],
+        })
 
 class CreateGroupRequestAPIView(APIView):
     permission_classes = [IsAuthenticated]
