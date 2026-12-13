@@ -390,55 +390,7 @@ export const styles = StyleSheet.create({
   },
   darkButtonText: { color: '#ffffff', fontWeight: '700' },
 
-  // ----- Modal solde -----
-  balanceRoot: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: 'transparent',
-  },
-  balanceModal: {
-    backgroundColor: '#ffffff',
-    borderRadius: 28,
-    padding: 22,
-  },
-  balanceHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 20,
-  },
-  balanceIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: LIME,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalEyebrow: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    color: '#6b7280',
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: DARK,
-    marginTop: 6,
-    marginBottom: 18,
-  },
-  balanceStatus: { paddingVertical: 20, alignItems: 'center' },
-  balanceAmountCard: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-    backgroundColor: DARK,
-    borderRadius: 20,
-    paddingVertical: 26,
-    paddingHorizontal: 20,
-  },
+  // ----- Solde du groupe -----
   balanceAmount: {
     fontSize: 38,
     fontWeight: '800',
@@ -448,9 +400,16 @@ export const styles = StyleSheet.create({
   balanceCurrency: { fontSize: 12, fontWeight: '700', color: LIME },
   balanceHint: {
     fontSize: 11,
-    color: '#6b7280',
+    color: '#d1d5db',
     marginTop: 12,
     marginBottom: 18,
+  },
+  balanceInlineStatus: { alignItems: 'flex-start', gap: 10 },
+  balanceInlineMessage: { fontSize: 13, color: '#d1d5db' },
+  balanceValueRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
   },
   distributeButton: {
     backgroundColor: LIME,
@@ -460,14 +419,6 @@ export const styles = StyleSheet.create({
     marginBottom: 10,
   },
   distributeButtonText: { color: DARK, fontSize: 15, fontWeight: '700' },
-  closeButton: {
-    backgroundColor: DARK,
-    paddingVertical: 18,
-    borderRadius: 16,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  closeButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
     // ----- Carte "Nouvelle transaction" -----
   transactionCard: {
     flexDirection: 'row',
@@ -577,9 +528,7 @@ export const styles = StyleSheet.create({
 
     // ----- Carte "Solde" (sombre) -----
   balanceCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    alignItems: 'stretch',
     backgroundColor: DARK,
     borderRadius: 18,
     marginHorizontal: 20,
@@ -588,9 +537,26 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   balanceCardInfo: { flex: 1 },
+  balanceCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  balanceEyeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  balanceReveal: {
+    marginTop: 12,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.12)',
+  },
   balanceCardEyebrow: { fontSize: 10, color: '#9ca3af', marginBottom: 4 },
-  balanceCardTitle: { fontSize: 15, fontWeight: '800', color: '#ffffff' },
-  balanceCardAction: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   balanceCardActionText: { fontSize: 12, fontWeight: '700', color: LIME },
 
   // ----- Carte "Statistiques financières" (bleutée) -----

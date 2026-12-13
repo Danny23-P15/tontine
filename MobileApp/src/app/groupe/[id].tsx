@@ -89,7 +89,7 @@ export default function GroupDetailScreen() {
   const [distributionLoading, setDistributionLoading] = useState(false);
 
   // Solde
-  const [balanceModalVisible, setBalanceModalVisible] = useState(false);
+  const [balanceVisible, setBalanceVisible] = useState(false);
   const [groupBalance, setGroupBalance] =
     useState<GroupBalance | null>(null);
   const [balanceLoading, setBalanceLoading] = useState(false);
@@ -133,11 +133,6 @@ const [reasonFocused, setReasonFocused] = useState(false);
     } finally {
       setBalanceLoading(false);
     }
-  };
-
-  const openBalanceModal = () => {
-    setBalanceModalVisible(true);
-    loadGroupBalance();
   };
 
   const loadGroup = async () => {
@@ -190,7 +185,6 @@ const [reasonFocused, setReasonFocused] = useState(false);
                   'La demande de distribution a été créée avec succès.'
               );
 
-              setBalanceModalVisible(false);
               await loadGroup();
             } catch (error: any) {
               console.error('Erreur de demande de distribution :', error);
@@ -532,11 +526,6 @@ const formattedBalance = Number.isFinite(balanceValue)
 const canDistribute =
   isInitiator && group.is_active && Number.isFinite(balanceValue) && balanceValue > 0;
 
-const closeBalanceModal = () => {
-  if (distributionLoading) return;
-  setBalanceModalVisible(false);
-};
-
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -636,20 +625,76 @@ const closeBalanceModal = () => {
 )}
 
         {/* ===== Solde ===== */}
-        <Pressable
-          style={styles.balanceCard}
-          onPress={openBalanceModal}
-          accessibilityRole="button"
-        >
-          <View style={styles.balanceCardInfo}>
-            <Text style={styles.balanceCardEyebrow}>Solde disponible</Text>
-            <Text style={styles.balanceCardTitle}>Voir le solde du groupe</Text>
+        <View style={styles.balanceCard}>
+          <View style={styles.balanceCardHeader}>
+            <View style={styles.balanceCardInfo}>
+              <Text style={styles.balanceCardEyebrow}>Solde disponible</Text>
+            </View>
+            <Pressable
+              style={styles.balanceEyeButton}
+              onPress={() => setBalanceVisible((visible) => !visible)}
+              accessibilityRole="button"
+              accessibilityLabel={balanceVisible ? 'Masquer le solde' : 'Afficher le solde'}
+            >
+              <Ionicons
+                name={balanceVisible ? 'eye-off-outline' : 'eye-outline'}
+                size={20}
+                color={LIME}
+              />
+            </Pressable>
           </View>
-          <View style={styles.balanceCardAction}>
-            <Text style={styles.balanceCardActionText}>Voir le solde</Text>
-            <Ionicons name="chevron-forward" size={14} color={LIME} />
-          </View>
-        </Pressable>
+
+          {balanceVisible && (
+            <View style={styles.balanceReveal}>
+              {balanceLoading ? (
+                <View style={styles.balanceInlineStatus}>
+                  <ActivityIndicator size="small" color={LIME} />
+                  <Text style={styles.balanceInlineMessage}>Chargement du solde...</Text>
+                </View>
+              ) : balanceError ? (
+                <View style={styles.balanceInlineStatus}>
+                  <Text style={styles.error}>{balanceError}</Text>
+                  <Pressable onPress={loadGroupBalance} accessibilityRole="button">
+                    <Text style={styles.balanceCardActionText}>Réessayer</Text>
+                  </Pressable>
+                </View>
+              ) : formattedBalance === null ? (
+                <Text style={styles.balanceInlineMessage}>
+                  Aucune donnée de solde disponible.
+                </Text>
+              ) : (
+                <>
+                  <View style={styles.balanceValueRow}>
+                    <Text
+                      style={styles.balanceAmount}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {formattedBalance}
+                    </Text>
+                    <Text style={styles.balanceCurrency}>ariary</Text>
+                  </View>
+                  <Text style={styles.balanceHint}>
+                    Ce solde tient compte des transactions validées par le quorum.
+                  </Text>
+                  {canDistribute && (
+                    <Pressable
+                      style={[styles.distributeButton, distributionLoading && styles.disabled]}
+                      onPress={handleRequestDistribution}
+                      disabled={distributionLoading}
+                    >
+                      {distributionLoading ? (
+                        <ActivityIndicator color={DARK} />
+                      ) : (
+                        <Text style={styles.distributeButtonText}>Distribuer le solde</Text>
+                      )}
+                    </Pressable>
+                  )}
+                </>
+              )}
+            </View>
+          )}
+        </View>
 
 {/* ===== Statistiques financières ===== */}
 <Pressable
@@ -1087,160 +1132,8 @@ const closeBalanceModal = () => {
         </View>
       </Modal>
 
-{/* ===== Modal du solde ===== */}
-<Modal
-  visible={balanceModalVisible}
-  transparent
-  animationType="fade"
-  onRequestClose={closeBalanceModal}
->
-  <View style={styles.balanceRoot}>
-    {/* Arrière-plan flouté : toucher pour fermer */}
-    <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={closeBalanceModal} />
-    </BlurView>
-
-    <View style={styles.balanceModal}>
-      {/* Icône + croix */}
-      <View style={styles.balanceHeader}>
-        <View style={styles.balanceIcon}>
-          <Ionicons name="stats-chart-outline" size={24} color={DARK} />
-        </View>
-        <Pressable
-          style={styles.sheetClose}
-          onPress={closeBalanceModal}
-          accessibilityRole="button"
-          accessibilityLabel="Fermer"
-        >
-          <Ionicons name="close" size={20} color={DARK} />
-        </Pressable>
-      </View>
-
-      <Text style={styles.modalEyebrow}>SOLDE DU GROUPE</Text>
-      <Text style={styles.modalTitle}>{group.group_name}</Text>
-
-      {balanceLoading ? (
-        <View style={styles.balanceStatus}>
-          <ActivityIndicator size="large" color={DARK} />
-          <Text style={styles.helper}>Chargement du solde...</Text>
-        </View>
-      ) : balanceError ? (
-        <View style={styles.balanceStatus}>
-          <Text style={styles.error}>{balanceError}</Text>
-          <Pressable style={styles.darkButton} onPress={loadGroupBalance}>
-            <Text style={styles.darkButtonText}>Réessayer</Text>
-          </Pressable>
-        </View>
-      ) : formattedBalance === null ? (
-        <Text style={styles.helper}>Aucune donnée de solde disponible.</Text>
-      ) : (
-        <>
-          <View style={styles.balanceAmountCard}>
-            <Text
-              style={styles.balanceAmount}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {formattedBalance}
-            </Text>
-            <Text style={styles.balanceCurrency}>ariary</Text>
-          </View>
-
-          <Text style={styles.balanceHint}>
-            Ce solde tient compte des transactions validées par le quorum.
-          </Text>
-        </>
-      )}
-
-      {/* Distribution (initiateur, groupe actif, solde positif) */}
-      {!balanceLoading && !balanceError && canDistribute && (
-        <Pressable
-          style={[styles.distributeButton, distributionLoading && styles.disabled]}
-          onPress={handleRequestDistribution}
-          disabled={distributionLoading}
-        >
-          {distributionLoading ? (
-            <ActivityIndicator color={DARK} />
-          ) : (
-            <Text style={styles.distributeButtonText}>Distribuer le solde</Text>
-          )}
-        </Pressable>
-      )}
-
-      <Pressable style={styles.closeButton} onPress={closeBalanceModal}>
-        <Text style={styles.closeButtonText}>Fermer</Text>
-      </Pressable>
-    </View>
-  </View>
-</Modal>
     </View>
   );
-}
-
-function BalanceDetails({ balance }: { balance: unknown }) {
-  if (balance === null || balance === undefined) {
-    return <Text style={styles.helper}>Aucune donnée de solde disponible.</Text>;
-  }
-
-  if (typeof balance !== 'object') {
-    return (
-      <View style={styles.balanceAmountCard}>
-        <Text style={styles.balanceLabel}>Solde</Text>
-        <Text style={styles.balanceAmount}>{formatBalanceValue(balance)}</Text>
-      </View>
-    );
-  }
-
-  const entries = Array.isArray(balance)
-    ? balance.map((value, index) => [String(index + 1), value] as const)
-    : Object.entries(balance);
-
-  if (entries.length === 0) {
-    return <Text style={styles.helper}>Aucune donnée de solde disponible.</Text>;
-  }
-
-  const primaryEntry = entries.find(([key]) => /balance|solde/i.test(key));
-  const detailEntries = entries.filter(([key]) => key !== primaryEntry?.[0]);
-
-  return (
-    <ScrollView
-      style={styles.balanceDetails}
-      contentContainerStyle={styles.balanceDetailsContent}
-      showsVerticalScrollIndicator={false}
-    >
-      {primaryEntry ? (
-        <View style={styles.balanceAmountCard}>
-          <Text style={styles.balanceLabel}>
-            {formatBalanceLabel(primaryEntry[0])}
-          </Text>
-          <Text style={styles.balanceAmount}>
-            {formatBalanceValue(primaryEntry[1])}
-          </Text>
-        </View>
-      ) : null}
-      {detailEntries.map(([key, value], index) => (
-        <InfoRow
-          key={key}
-          label={formatBalanceLabel(key)}
-          value={formatBalanceValue(value)}
-          last={index === detailEntries.length - 1}
-        />
-      ))}
-    </ScrollView>
-  );
-}
-
-function formatBalanceLabel(label: string) {
-  return label
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toLocaleUpperCase());
-}
-
-function formatBalanceValue(value: unknown): string {
-  if (value === null || value === undefined) return 'Non disponible';
-  if (typeof value === 'number') return value.toLocaleString('fr-FR');
-  if (typeof value === 'string' || typeof value === 'boolean') return String(value);
-  return JSON.stringify(value) ?? String(value);
 }
 
 function InfoRow({
