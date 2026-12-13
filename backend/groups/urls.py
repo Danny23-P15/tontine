@@ -1,6 +1,13 @@
 from django.urls import path
-from groups.views import *
-
+from groups.view import *
+from groups.views.group_creation import *
+from groups.views.groups import *
+from groups.views.validators import *
+from groups.views.operations import *
+from groups.views.transactions import *
+from groups.views.statistics import *
+from groups.views.distribution import *
+from groups.views.securityAlert import *
 
 urlpatterns = [
     path("groups/create-request/", CreateGroupRequestAPIView.as_view()),

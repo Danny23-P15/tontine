@@ -147,6 +147,8 @@ const [reasonFocused, setReasonFocused] = useState(false);
       setError('');
 
       const groupId = Number(id);
+      console.log("Group ID:", id);
+      console.log("Route ID:", groupId);
       const data = await getGroupDetail(groupId);
       setGroup(data);
 
@@ -378,6 +380,8 @@ useEffect(() => {
         setError('');
 
         const groupId = Number(id);
+        console.log("Group ID:", id);
+        console.log("Route ID:", groupId);
         const data = await getGroupDetail(groupId);
         if (!active) return;
         setGroup(data);
