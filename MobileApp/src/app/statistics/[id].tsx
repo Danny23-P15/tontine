@@ -29,7 +29,7 @@ const STATUS_COLORS = {
 
 // maxChartValue
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 const MUTED = '#737373';

@@ -14,7 +14,7 @@ type StatusStyle = {
 
 
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -136,7 +136,7 @@ export const styles = StyleSheet.create({
 
   // ----- Hero -----
   hero: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingHorizontal: 22,
     paddingTop: 30,
     paddingBottom: 56,
@@ -256,12 +256,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#fee2e2',
+    backgroundColor: '#000000',
     paddingVertical: 13,
     borderRadius: 14,
     marginTop: 16,
   },
-  cancelButtonText: { color: '#b91c1c', fontSize: 14, fontWeight: '700' },
+  cancelButtonText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.6 },
 
   // ----- Vide -----

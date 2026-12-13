@@ -59,7 +59,7 @@ type GroupBalance = {
 
 type ManageTab = 'add' | 'remove' | 'group';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -568,7 +568,7 @@ const canDistribute =
           </View>
 
           <View style={styles.heroIcon}>
-            <Ionicons name="people-outline" size={34} color="#ffffff" />
+            <Ionicons name="people-outline" size={34} color="#000000" />
           </View>
 
           <Text style={styles.heroEyebrow}>
@@ -1071,8 +1071,7 @@ const canDistribute =
                         </Text>
                         <Text style={styles.warningText}>
                           Le groupe, son historique et ses membres restent
-                          accessibles jusqu’à l’accord de {group.quorum}{' '}
-                          validateur{group.quorum > 1 ? 's' : ''}.
+                          accessibles jusqu’à l’accord de tous les validateurs.
                         </Text>
                       </View>
                     </View>

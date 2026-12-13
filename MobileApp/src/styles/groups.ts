@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-export const LIME = '#c6f45a';
+export const LIME = '#F6C300';
 export const DARK = '#111827';
 
 export const styles = StyleSheet.create({
@@ -53,7 +53,7 @@ export const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingVertical: 14,
     paddingHorizontal: 22,
     borderRadius: 14,

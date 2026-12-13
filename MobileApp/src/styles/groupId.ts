@@ -62,7 +62,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   manageButton: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 12,
@@ -72,7 +72,7 @@ export const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 20,
-    backgroundColor: DARK,
+    backgroundColor: 'DARK',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -134,7 +134,7 @@ export const styles = StyleSheet.create({
     borderColor: '#e8e6dc',
   },
   shortcutText: { fontSize: 14, fontWeight: '700', color: DARK },
-  shortcutPrimary: { backgroundColor: DARK, borderColor: DARK },
+  shortcutPrimary: { backgroundColor: '#000000', borderColor: '#000000' },
   shortcutPrimaryText: { color: '#ffffff' },
 
   // ----- Sections -----
@@ -372,7 +372,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 22,
   },
-  submitButtonActive: { backgroundColor: DARK },
+  submitButtonActive: { backgroundColor: '#000000', borderColor: '#000000' },
   submitButtonDangerOff: { backgroundColor: '#f1c4c4' },
   submitButtonDanger: { backgroundColor: '#dc2626' },
   submitButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
@@ -382,7 +382,7 @@ export const styles = StyleSheet.create({
   error: { color: '#dc2626', textAlign: 'center', marginBottom: 16 },
   disabled: { opacity: 0.6 },
   darkButton: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 14,
@@ -436,7 +436,7 @@ export const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -529,18 +529,19 @@ export const styles = StyleSheet.create({
     // ----- Carte "Solde" (sombre) -----
   balanceCard: {
     alignItems: 'stretch',
-    backgroundColor: DARK,
+    backgroundColor: '#000000', borderColor: '#000000',
     borderRadius: 18,
     marginHorizontal: 20,
     marginTop: 16,
     paddingVertical: 18,
     paddingHorizontal: 16,
   },
-  balanceCardInfo: { flex: 1 },
+  balanceCardInfo: { flex: 1, backgroundColor: '#000000', borderColor: '#000000' },
   balanceCardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    backgroundColor: '#000000', borderColor: '#000000'
   },
   balanceEyeButton: {
     width: 40,
@@ -576,7 +577,7 @@ export const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#3f6f8f',
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
   },

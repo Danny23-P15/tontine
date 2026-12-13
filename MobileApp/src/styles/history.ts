@@ -68,7 +68,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ece9df',
   },
-  filterChipSelected: { backgroundColor: DARK, borderColor: DARK },
+  filterChipSelected: { backgroundColor: '#000000', borderColor: '#000000' },
   filterChipText: { color: '#4b5563', fontSize: 12, fontWeight: '600' },
   filterChipTextSelected: { color: '#ffffff' },
   listContent: { flexGrow: 1, paddingTop: 12, paddingBottom: 36 },
@@ -114,7 +114,7 @@ export const styles = StyleSheet.create({
   },
   emptyText: { color: '#6b7280', textAlign: 'center' },
   retryButton: {
-    backgroundColor: DARK,
+    backgroundColor:  '#000000',
     borderRadius: 12,
     paddingVertical: 12,
     paddingHorizontal: 20,

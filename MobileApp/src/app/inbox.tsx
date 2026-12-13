@@ -36,7 +36,7 @@ type InboxResponse = {
   results: NotificationItem[];
 };
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -231,12 +231,12 @@ return (
         
       </View>
       {totalAlerts > 0 && (
-  <Pressable
-    style={({ pressed }) => [styles.alertBanner, pressed && { opacity: 0.8 }]}
-    onPress={() => router.push('/security-alerts')}
-    accessibilityRole="button"
-    accessibilityLabel="Voir les opérations inhabituelles"
-  >
+        <Pressable
+          style={({ pressed }) => [styles.alertBanner, pressed && { opacity: 0.8 }]}
+          onPress={() => router.push('/security-alerts')}
+          accessibilityRole="button"
+          accessibilityLabel="Voir les opérations inhabituelles"
+        >
     <View style={styles.alertIconBox}>
       <Ionicons name="warning-outline" size={22} color="#c2570c" />
     </View>

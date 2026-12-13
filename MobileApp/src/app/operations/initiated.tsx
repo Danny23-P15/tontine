@@ -29,7 +29,7 @@ type Operation = {
 
 type Tab = 'all' | 'pending' | 'finished';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -336,8 +336,7 @@ const handleCancelOperation = (item: Operation) => {
               <ActivityIndicator size="small" color="#b91c1c" />
             ) : (
               <>
-                <Ionicons name="close-circle-outline" size={18} color="#b91c1c" />
-                <Text style={styles.cancelButtonText}>Annuler l’opération</Text>
+                <Text style={styles.cancelButtonText}>Annuler</Text>
               </>
             )}
           </Pressable>

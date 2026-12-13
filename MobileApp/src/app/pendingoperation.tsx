@@ -23,7 +23,7 @@ import {
   PendingNotification,
 } from '../services/notificationService';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  acceptButton: { backgroundColor: DARK },
+  acceptButton: { backgroundColor: '#000000' },
   acceptText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
   refuseButton: { backgroundColor: '#fee2e2' },
   refuseText: { color: '#b91c1c', fontSize: 14, fontWeight: '700' },

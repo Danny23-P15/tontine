@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,7 +17,7 @@ import { Text, TextInput } from '@/components/app-text';
 import { styles } from '@/styles/login';
 import { useAuth } from '../context/AuthContext';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -81,24 +82,16 @@ export default function LoginScreen() {
       >
         {/* ===== Bandeau vert ===== */}
         <View style={styles.hero}>
-          <View style={styles.heroCircleBig} />
-          <View style={styles.heroCircleSmall} />
 
+          <Image
+            source={require('../../assets/images/logo_mvola.png')}
+            style={styles.heroLogo}
+            resizeMode="contain"
+            accessibilityLabel="MVola"
+          />
           <Text style={styles.heroTitle}>
             Finance partagée 
           </Text>
-
-          <View style={styles.avatars}>
-            <View style={[styles.avatar, styles.avatarDark]}>
-              <Text style={[styles.avatarText, { color: LIME }]}>CL</Text>
-            </View>
-            <View style={[styles.avatar, styles.avatarCream, styles.avatarOverlap]}>
-              <Text style={[styles.avatarText, { color: DARK }]}>AL</Text>
-            </View>
-            <View style={[styles.avatar, styles.avatarPurple, styles.avatarOverlap]}>
-              <Text style={[styles.avatarText, { color: '#ffffff' }]}>JM</Text>
-            </View>
-          </View>
         </View>
 
         {/* ===== Formulaire ===== */}
@@ -115,7 +108,7 @@ export default function LoginScreen() {
             <Ionicons name="call-outline" size={20} color="#6b7280" />
             <TextInput
               style={styles.input}
-              placeholder="+261 34 00 000 00"
+              placeholder="+261"
               placeholderTextColor="#9ca3af"
               keyboardType="phone-pad"
               autoCapitalize="none"

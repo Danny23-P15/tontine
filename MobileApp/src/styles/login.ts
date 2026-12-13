@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -45,6 +45,14 @@ export const styles = StyleSheet.create({
     color: DARK,
     maxWidth: 170,
   },
+  heroLogo: {
+    width: 300,
+    height: 150,
+    position: 'absolute',
+    left: -30,
+    top: 20,
+    resizeMode: 'contain',
+  },
   avatars: {
     position: 'absolute',
     right: 24,
@@ -61,7 +69,7 @@ export const styles = StyleSheet.create({
     borderColor: '#e6fa9a',
   },
   avatarOverlap: { marginLeft: -12 },
-  avatarDark: { backgroundColor: DARK },
+  avatarDark: { backgroundColor: '#111827' },
   avatarCream: { backgroundColor: '#fbf7e8' },
   avatarPurple: { backgroundColor: '#8f73c4' },
   avatarText: { fontSize: 14, fontWeight: '800' },
@@ -134,7 +142,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     marginTop: 26,
   },
-  buttonActive: { backgroundColor: DARK },
+  buttonActive: { backgroundColor: '#000000' },
   buttonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
 
   signupRow: {

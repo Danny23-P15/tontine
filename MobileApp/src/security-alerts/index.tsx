@@ -19,7 +19,7 @@ import {
   type SecurityAlert,
 } from '../services/securityAlertService';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const HERO = '#1b231f';
 const BG = '#f6f5f0';
@@ -190,10 +190,10 @@ export default function SecurityAlertsScreen() {
           <Ionicons name="warning-outline" size={26} color="#b45309" />
         </View>
 
-        <Text style={styles.heroTitle}>Opérations{'\n'}inhabituelles</Text>
-        <Text style={styles.heroSubtitle}>
-          Consultez les transactions signalées et le motif de chaque alerte.
-        </Text>
+          <Text style={styles.heroTitle}>Opérations{'\n'}inhabituelles</Text>
+          <Text style={styles.heroSubtitle}>
+            Consultez les transactions signalées et le motif de chaque alerte.
+          </Text>
       </View>
 
       <View style={styles.sectionRow}>
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
 
   // ----- Hero sombre -----
   hero: {
-    backgroundColor: HERO,
+    backgroundColor: '#000000',
     borderRadius: 24,
     marginHorizontal: 16,
     marginTop: 16,
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
   },
   errorText: { color: '#dc2626', textAlign: 'center', fontSize: 14 },
   retryButton: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 14,

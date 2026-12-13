@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 const COLORS = {
-  hero: '#D4F26B',
+  hero: '#F6C300',
   ink: '#111827',
   text: '#334155',
   muted: '#94A3B8',

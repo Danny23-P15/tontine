@@ -19,7 +19,7 @@ import {
 
 const DARK = '#111827';
 const BG = '#f6f5f0';
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 
 const getSeverity = (severity: string) => {
   switch (severity) {

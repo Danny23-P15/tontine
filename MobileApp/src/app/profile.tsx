@@ -26,7 +26,7 @@ type GroupsResponse = {
   results: Group[];
 };
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
@@ -60,7 +60,7 @@ export default function ProfileScreen() {
       setLoadingGroups(false);
     }
   }, []);
-
+// 
   useFocusEffect(
     useCallback(() => {
       loadGroups();
@@ -77,18 +77,11 @@ export default function ProfileScreen() {
       {/* ===== Barre du haut ===== */}
       <View style={styles.topBar}>
         <View style={styles.logo}>
-          <Text style={styles.logoText}>V</Text>
+          <Text style={styles.logoText}></Text>
         </View>
 
         <View style={styles.topBarActions}>
-          <Pressable
-            onPress={() => router.push('/notifications')}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-          >
-            <Ionicons name="notifications-outline" size={22} color={DARK} />
-          </Pressable>
+
 
           <View style={styles.topAvatar}>
             <Text style={styles.topAvatarText}>{initials}</Text>
@@ -193,21 +186,6 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* ===== Tableau de bord ===== */}
-        <Pressable
-          style={styles.dashboardButton}
-          onPress={() =>
-            Alert.alert(
-              'Tableau de bord',
-              'Cette fonctionnalité sera bientôt disponible.'
-            )
-          }
-          accessibilityRole="button"
-        >
-          <Ionicons name="stats-chart-outline" size={20} color="#ffffff" />
-          <Text style={styles.dashboardText}>Tableau de bord</Text>
-          <Ionicons name="chevron-forward" size={18} color="#ffffff" />
-        </Pressable>
 
         {/* ===== Déconnexion ===== */}
         <Pressable
@@ -243,7 +221,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -299,7 +277,7 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 18,
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 18,
@@ -380,7 +358,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     borderRadius: 18,
     paddingVertical: 20,
     paddingHorizontal: 18,

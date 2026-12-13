@@ -131,7 +131,7 @@ export const styles = StyleSheet.create({
   emptyMessage: { fontSize: 13, color: '#6b7280', textAlign: 'center' },
   errorText: { color: '#dc2626', textAlign: 'center', fontSize: 14 },
   retryButton: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 14,

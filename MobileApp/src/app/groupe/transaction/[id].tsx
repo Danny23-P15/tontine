@@ -16,7 +16,7 @@ import { Text, TextInput } from '@/components/app-text';
 
 import { requestTransaction } from '../../../services/groupService';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 
 type Field = 'amount' | 'phone' | 'reason' | null;
@@ -278,6 +278,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20,
   },
-  submitButtonActive: { backgroundColor: DARK },
+  submitButtonActive: { backgroundColor: '#000000' },
   submitButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
 });

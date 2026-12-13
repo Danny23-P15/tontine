@@ -1,7 +1,7 @@
 
 import { StyleSheet } from 'react-native';
 
-const LIME = '#c6f45a';
+const LIME = '#F6C300';
 const DARK = '#111827';
 const MUTED = '#6b7280';
 const BG = '#f6f5f0';
@@ -144,7 +144,7 @@ export const styles = StyleSheet.create({
   },
 
   successCard: {
-    backgroundColor: DARK,
+    backgroundColor: '#000000',
     borderRadius: 20,
     padding: 19,
     marginBottom: 16,

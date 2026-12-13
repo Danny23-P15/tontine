@@ -1,4 +1,6 @@
+from django.contrib.auth import get_user_model
 from django.utils import timezone
+from groups.services.group_rules import get_user_group_stats
 from groups.services.security_detection import detect_financial_anomalies
 from notifications.services.operation_notifications import notify_operation_status
 from notifications.constants import OperationEvent
