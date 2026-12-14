@@ -218,7 +218,7 @@ export default function TransactionScreen() {
             <Text style={styles.successEyebrow}>TRANSACTION</Text>
             <Text style={styles.successTitle}>Demande envoyée</Text>
             <Text style={styles.successMessage}>
-              Ta demande a été enregistrée et transmise aux validateurs du
+              Votre demande a été enregistrée et transmise aux validateurs du
               groupe.
             </Text>
             <View style={styles.successReferenceBox}>

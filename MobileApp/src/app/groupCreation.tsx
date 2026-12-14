@@ -31,6 +31,7 @@ export default function CreerGroupeScreen() {
   const [groupName, setGroupName] = useState('');
   const [nameFocused, setNameFocused] = useState(false);
   const [quorum, setQuorum] = useState(1);
+  const [quorumInput, setQuorumInput] = useState('1');
   const [validators, setValidators] = useState<AddedValidator[]>([]);
   const [validatorInput, setValidatorInput] = useState('');
   const [suggestions, setSuggestions] = useState<ValidatorSuggestion[]>([]);
@@ -38,6 +39,7 @@ export default function CreerGroupeScreen() {
   const [searchError, setSearchError] = useState('');
   const [loading, setLoading] = useState(false);
   const [confirmationVisible, setConfirmationVisible] = useState(false);
+  const [successReference, setSuccessReference] = useState<string | null>(null);
 
   // Recherche de validateurs (debounce 300 ms)
   useEffect(() => {
@@ -106,12 +108,30 @@ export default function CreerGroupeScreen() {
   const removeValidator = (phone: string) => {
     const remaining = validators.filter((v) => v.phone_number !== phone);
     setValidators(remaining);
-    setQuorum((current) => Math.min(current, Math.max(1, remaining.length)));
+    const nextQuorum = Math.min(quorum, Math.max(1, remaining.length));
+    setQuorum(nextQuorum);
+    setQuorumInput(String(nextQuorum));
   };
 
   const canSubmit = groupName.trim().length > 0 && validators.length > 0 && !loading;
   const maxQuorum = Math.max(1, validators.length);
-  const effectiveQuorum = Math.min(quorum, maxQuorum);
+  const effectiveQuorum = quorum;
+
+  const adjustQuorum = (delta: number) => {
+    if (validators.length < 1 || loading) return;
+    const nextQuorum = Math.max(1, Math.min(effectiveQuorum + delta, maxQuorum));
+    setQuorum(nextQuorum);
+    setQuorumInput(String(nextQuorum));
+  };
+
+  const normalizeQuorumInput = () => {
+    const parsed = Number.parseInt(quorumInput, 10);
+    const nextQuorum = Number.isFinite(parsed)
+      ? Math.max(1, Math.min(parsed, maxQuorum))
+      : 1;
+    setQuorum(nextQuorum);
+    setQuorumInput(String(nextQuorum));
+  };
 
   const handleSubmit = async () => {
     const trimmedName = groupName.trim();
@@ -147,11 +167,7 @@ export default function CreerGroupeScreen() {
         validators: validators.map(({ phone_number }) => ({ phone_number })),
       });
 
-      Alert.alert(
-        'Demande envoyée',
-        `Ta demande de création a été enregistrée.\nRéférence : ${result.temp_group_id}`,
-        [{ text: 'OK', onPress: () => router.back() }]
-      );
+      setSuccessReference(String(result.temp_group_id));
     } catch (error: any) {
       console.error('Erreur de création du groupe :', error);
       const data = error?.response?.data;
@@ -316,20 +332,61 @@ export default function CreerGroupeScreen() {
             <View style={styles.quorumHeader}>
               <Text style={styles.label}>Quorum</Text>
               <View style={styles.quorumEntry}>
-                <TextInput
-                  style={styles.quorumInput}
-                  value={String(effectiveQuorum)}
-                  onChangeText={(value) => {
-                    if (/^\d+$/.test(value)) {
-                      setQuorum(Math.max(1, Math.min(Number(value), maxQuorum)));
+                <View style={styles.quorumStepper}>
+                  <Pressable
+                    style={[
+                      styles.quorumStepButton,
+                      (effectiveQuorum <= 1 || validators.length < 1 || loading) &&
+                        styles.quorumStepButtonDisabled,
+                    ]}
+                    onPress={() => adjustQuorum(-1)}
+                    disabled={effectiveQuorum <= 1 || validators.length < 1 || loading}
+                    accessibilityRole="button"
+                    accessibilityLabel="Diminuer le quorum"
+                  >
+                    <Ionicons name="remove" size={18} color={DARK} />
+                  </Pressable>
+                  <TextInput
+                    style={styles.quorumInput}
+                    value={quorumInput}
+                    onChangeText={(value) => {
+                      if (value === '' || /^\d+$/.test(value)) {
+                        setQuorumInput(value);
+                        if (value !== '') {
+                          const nextQuorum = Math.max(
+                            1,
+                            Math.min(Number(value), maxQuorum)
+                          );
+                          setQuorum(nextQuorum);
+                          setQuorumInput(String(nextQuorum));
+                        }
+                      }
+                    }}
+                    onBlur={normalizeQuorumInput}
+                    keyboardType="number-pad"
+                    maxLength={String(maxQuorum).length}
+                    selectTextOnFocus
+                    editable={validators.length > 0 && !loading}
+                    accessibilityLabel="Nombre de validations requises"
+                  />
+                  <Pressable
+                    style={[
+                      styles.quorumStepButton,
+                      (effectiveQuorum >= maxQuorum || validators.length < 1 || loading) &&
+                        styles.quorumStepButtonDisabled,
+                    ]}
+                    onPress={() => adjustQuorum(1)}
+                    disabled={
+                      effectiveQuorum >= maxQuorum ||
+                      validators.length < 1 ||
+                      loading
                     }
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={String(maxQuorum).length}
-                  selectTextOnFocus
-                  editable={validators.length > 1 && !loading}
-                  accessibilityLabel="Nombre de validations requises"
-                />
+                    accessibilityRole="button"
+                    accessibilityLabel="Augmenter le quorum"
+                  >
+                    <Ionicons name="add" size={18} color={DARK} />
+                  </Pressable>
+                </View>
                 <Text style={styles.quorumValue}>
                   validation{effectiveQuorum > 1 ? 's' : ''} requise{effectiveQuorum > 1 ? 's' : ''}
                 </Text>
@@ -442,6 +499,40 @@ export default function CreerGroupeScreen() {
           </ScrollView>
         </View>
       </Modal>
+
+      <Modal
+        visible={successReference !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => router.back()}
+      >
+        <View style={styles.successOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Fermer la confirmation"
+          />
+          <View style={styles.successCard} accessibilityViewIsModal>
+            <View style={styles.successIcon}>
+              <Ionicons name="checkmark-circle" size={36} color="#15803d" />
+            </View>
+            <Text style={styles.successEyebrow}>CRÉATION DE GROUPE</Text>
+            <Text style={styles.successTitle}>Demande envoyée</Text>
+            <Text style={styles.successMessage}>
+              Votre demande de création a été enregistrée et transmise aux
+              validateurs.
+            </Text>
+            <Pressable
+              style={styles.successButton}
+              onPress={() => router.back()}
+              accessibilityRole="button"
+            >
+              <Text style={styles.successButtonText}>Retour</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>   
   );
 }
@@ -511,8 +602,26 @@ const styles = StyleSheet.create({
     marginTop: 22,
   },
   quorumEntry: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quorumStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  quorumStepButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#f9fafb',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quorumStepButtonDisabled: {
+    opacity: 0.35,
+  },
   quorumInput: {
-    minWidth: 42,
+    width: 46,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
@@ -703,6 +812,93 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   confirmDisabled: { opacity: 0.6 },
+  successOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(17, 24, 39, 0.62)',
+  },
+  successCard: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 24,
+    elevation: 10,
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  successIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#dcfce7',
+    marginBottom: 16,
+  },
+  successEyebrow: {
+    color: '#15803d',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+  },
+  successTitle: {
+    color: DARK,
+    fontSize: 23,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  successMessage: {
+    color: '#6b7280',
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  successReferenceBox: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    marginTop: 20,
+  },
+  successReferenceLabel: {
+    color: '#6b7280',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1,
+  },
+  successReferenceValue: {
+    color: DARK,
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  successButton: {
+    alignSelf: 'stretch',
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: DARK,
+    borderRadius: 15,
+    marginTop: 22,
+  },
+  successButtonText: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });
 
 // results

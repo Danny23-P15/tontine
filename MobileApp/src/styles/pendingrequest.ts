@@ -452,4 +452,63 @@ export const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  confirmReasonBox: {
+    alignSelf: 'stretch',
+    backgroundColor: COLORS.bg,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 14,
+  },
+  confirmReasonLabel: {
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  confirmReasonText: {
+    color: COLORS.ink,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  confirmModalActions: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    gap: 10,
+    marginTop: 22,
+  },
+  confirmModalCancel: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.slateBg,
+  },
+  confirmModalCancelText: {
+    color: COLORS.ink,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  confirmModalPrimary: {
+    flex: 1.25,
+    minHeight: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmModalAccept: {
+    backgroundColor: COLORS.ink,
+  },
+  confirmModalReject: {
+    backgroundColor: COLORS.red,
+  },
+  confirmModalPrimaryText: {
+    color: COLORS.white,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
 });
