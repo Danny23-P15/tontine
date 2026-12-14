@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-export const LIME = '#F6C300';
+export const LIME = '#ffdd00';
 export const DARK = '#111827';
 
 export const styles = StyleSheet.create({
@@ -63,27 +63,6 @@ export const styles = StyleSheet.create({
   permissionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   permissionText: { color: '#3f4a1f' },
   permissionError: { color: '#991b1b', fontSize: 13, marginTop: 10 },
-
-  // Raccourcis
-  shortcuts: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
-    marginTop: 16,
-  },
-  shortcut: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#ffffff',
-    paddingVertical: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e8e6dc',
-  },
-  shortcutText: { fontSize: 14, fontWeight: '600', color: DARK },
 
   // Section
   sectionHeader: { paddingHorizontal: 20, marginTop: 24, marginBottom: 14 },

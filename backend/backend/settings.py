@@ -196,10 +196,11 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
 ]
 
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
+EMAIL_TIMEOUT = 8
 
 EMAIL_HOST_USER = 'dannyandrinirina@gmail.com'
 EMAIL_HOST_PASSWORD = 'faun ekfe llif ciwl'    

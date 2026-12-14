@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import Slider from '@react-native-community/slider';
 import { BlurView } from 'expo-blur';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -7,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -37,6 +37,7 @@ export default function CreerGroupeScreen() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [confirmationVisible, setConfirmationVisible] = useState(false);
 
   // Recherche de validateurs (debounce 300 ms)
   useEffect(() => {
@@ -132,6 +133,12 @@ export default function CreerGroupeScreen() {
       return;
     }
 
+    setConfirmationVisible(true);
+  };
+
+  const confirmSubmit = async () => {
+    const trimmedName = groupName.trim();
+    setConfirmationVisible(false);
     setLoading(true);
     try {
       const result = await createGroupRequest({
@@ -189,7 +196,6 @@ export default function CreerGroupeScreen() {
             {/* En-tête */}
             <View style={styles.headerRow}>
               <View style={styles.headerText}>
-                <Text style={styles.eyebrow}>NOUVEAU DÉPART</Text>
                 <Text style={styles.title}>Créer un groupe</Text>
               </View>
               <Pressable
@@ -211,7 +217,7 @@ export default function CreerGroupeScreen() {
             <Text style={styles.label}>Nom du groupe</Text>
             <TextInput
               style={[styles.input, nameFocused && styles.inputFocused]}
-              placeholder="Ex. Groupe familial"
+              placeholder="Ex. Groupe"
               placeholderTextColor="#9ca3af"
               value={groupName}
               onChangeText={setGroupName}
@@ -220,46 +226,6 @@ export default function CreerGroupeScreen() {
               maxLength={100}
               editable={!loading}
             />
-
-            {/* Quorum */}
-            <View style={styles.quorumHeader}>
-              <Text style={styles.label}>Quorum</Text>
-              <View style={styles.quorumEntry}>
-                <TextInput
-                  style={styles.quorumInput}
-                  value={String(effectiveQuorum)}
-                  onChangeText={(value) => {
-                    if (/^\d+$/.test(value)) {
-                      setQuorum(Math.max(1, Math.min(Number(value), maxQuorum)));
-                    }
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={String(maxQuorum).length}
-                  selectTextOnFocus
-                  editable={validators.length > 1 && !loading}
-                  accessibilityLabel="Nombre de validations requises"
-                />
-                <Text style={styles.quorumValue}>
-                  validation{effectiveQuorum > 1 ? 's' : ''} requise{effectiveQuorum > 1 ? 's' : ''}
-                </Text>
-              </View>
-            </View>
-            <Slider
-              minimumValue={1}
-              maximumValue={maxQuorum}
-              step={1}
-              value={effectiveQuorum}
-              onValueChange={setQuorum}
-              disabled={validators.length <= 1 || loading}
-              minimumTrackTintColor={LIME}
-              maximumTrackTintColor="#e5e7eb"
-              thumbTintColor={LIME}
-              style={styles.slider}
-            />
-            <View style={styles.sliderLabels}>
-              <Text style={styles.sliderLabel}>1</Text>
-              <Text style={styles.sliderLabel}>{maxQuorum}</Text>
-            </View>
 
             {/* Validateurs */}
             <Text style={[styles.label, { marginTop: 22 }]}>Validateurs à ajouter</Text>
@@ -340,6 +306,30 @@ export default function CreerGroupeScreen() {
               </Text>
             )}
 
+                        {/* Quorum */}
+            <View style={styles.quorumHeader}>
+              <Text style={styles.label}>Quorum</Text>
+              <View style={styles.quorumEntry}>
+                <TextInput
+                  style={styles.quorumInput}
+                  value={String(effectiveQuorum)}
+                  onChangeText={(value) => {
+                    if (/^\d+$/.test(value)) {
+                      setQuorum(Math.max(1, Math.min(Number(value), maxQuorum)));
+                    }
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={String(maxQuorum).length}
+                  selectTextOnFocus
+                  editable={validators.length > 1 && !loading}
+                  accessibilityLabel="Nombre de validations requises"
+                />
+                <Text style={styles.quorumValue}>
+                  validation{effectiveQuorum > 1 ? 's' : ''} requise{effectiveQuorum > 1 ? 's' : ''}
+                </Text>
+              </View>
+            </View>
+
             {/* Bouton principal */}
             <Pressable
               style={[styles.submitButton, canSubmit && styles.submitButtonActive]}
@@ -355,7 +345,98 @@ export default function CreerGroupeScreen() {
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </View>
+
+      <Modal
+        visible={confirmationVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!loading) setConfirmationVisible(false);
+        }}
+      >
+        <View style={styles.confirmOverlay}>
+          <BlurView
+            intensity={24}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (!loading) setConfirmationVisible(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Fermer la confirmation"
+            />
+          </BlurView>
+
+          <ScrollView
+            style={styles.confirmCard}
+            contentContainerStyle={styles.confirmCardContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.confirmIcon}>
+              <Ionicons name="people-outline" size={28} color={DARK} />
+            </View>
+            <Text style={styles.confirmEyebrow}>CONFIRMATION</Text>
+            <Text style={styles.confirmTitle}>Confirmer la création</Text>
+            <Text style={styles.confirmMessage}>
+              Vérifiez les informations avant d’envoyer votre demande.
+            </Text>
+
+            <View style={styles.confirmSummary}>
+              <Text style={styles.confirmSummaryLabel}>Nom du groupe</Text>
+              <Text style={styles.confirmSummaryValue}>{groupName.trim()}</Text>
+
+              <Text style={styles.confirmSummaryLabel}>Quorum</Text>
+              <Text style={styles.confirmSummaryValue}>
+                {effectiveQuorum} validation{effectiveQuorum > 1 ? 's' : ''}
+              </Text>
+
+              <Text style={styles.confirmSummaryLabel}>Validateurs</Text>
+              {validators.map((validator) => (
+                <Text
+                  key={validator.phone_number}
+                  style={styles.confirmValidator}
+                  numberOfLines={1}
+                >
+                  {validator.label}
+                </Text>
+              ))}
+            </View>
+
+            <View style={styles.confirmActions}>
+              <Pressable
+                style={[
+                  styles.confirmCancelButton,
+                  loading && styles.confirmDisabled,
+                ]}
+                onPress={() => setConfirmationVisible(false)}
+                disabled={loading}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmCancelText}>Modifier</Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.confirmPrimaryButton,
+                  loading && styles.confirmDisabled,
+                ]}
+                onPress={confirmSubmit}
+                disabled={loading}
+                accessibilityRole="button"
+              >
+                {loading ? (
+                  <ActivityIndicator size="small" color={DARK} />
+                ) : (
+                  <Text style={styles.confirmPrimaryText}>Confirmer l’envoi</Text>
+                )}
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>   
   );
 }
 
@@ -501,6 +582,121 @@ const styles = StyleSheet.create({
   },
   submitButtonActive: { backgroundColor: '#000000' },
   submitButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
+
+  confirmOverlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  confirmCard: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '90%',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
+  },
+  confirmCardContent: {
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    paddingBottom: 18,
+    alignItems: 'center',
+  },
+  confirmIcon: {
+    width: 58,
+    height: 58,
+    borderRadius: 18,
+    backgroundColor: LIME,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  confirmEyebrow: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 1.2,
+    color: '#6b7280',
+  },
+  confirmTitle: {
+    fontSize: 23,
+    fontWeight: '800',
+    color: DARK,
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  confirmMessage: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#6b7280',
+    textAlign: 'center',
+    marginTop: 10,
+  },
+  confirmSummary: {
+    width: '100%',
+    maxHeight: 220,
+    marginTop: 18,
+    padding: 14,
+    borderRadius: 16,
+    backgroundColor: '#f9fafb',
+  },
+  confirmSummaryLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#6b7280',
+    marginTop: 8,
+  },
+  confirmSummaryValue: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: DARK,
+    marginTop: 3,
+  },
+  confirmValidator: {
+    fontSize: 14,
+    color: DARK,
+    marginTop: 4,
+  },
+  confirmActions: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+    marginTop: 22,
+  },
+  confirmCancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+    backgroundColor: '#ffffff',
+  },
+  confirmCancelText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#4b5563',
+  },
+  confirmPrimaryButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: LIME,
+  },
+  confirmPrimaryText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: DARK,
+    textAlign: 'center',
+  },
+  confirmDisabled: { opacity: 0.6 },
 });
 
 // results

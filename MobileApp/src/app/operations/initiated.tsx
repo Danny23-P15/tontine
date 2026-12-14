@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Text, TextInput } from '@/components/app-text';
 import MainNavigation from '../../components/main-navigation';
+import RequestDirectionTabs from '../../components/request-direction-tabs';
 import { cancelGroupCreation } from '../../services/groupCreationService';
 import { getMyInitiatedOperations } from '../../services/groupService';
 import { cancelOperation } from '../../services/operationService';
@@ -384,6 +385,7 @@ const handleCancelOperation = (item: Operation) => {
     return (
       <View style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
+        <RequestDirectionTabs active="sent" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={DARK} />
           <Text style={styles.helper}>Chargement des opérations...</Text>
@@ -425,6 +427,8 @@ const handleCancelOperation = (item: Operation) => {
           </View>
         </View>
       </View>
+
+      <RequestDirectionTabs active="sent" />
 
       <FlatList
         data={filteredOperations}

@@ -99,7 +99,7 @@ export const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 54,
+    paddingTop: 30,
     paddingBottom: 12,
     paddingHorizontal: 18,
     backgroundColor: BG,
@@ -149,7 +149,7 @@ export const styles = StyleSheet.create({
     marginBottom: 12,
   },
   heroTitle: {
-    fontSize: 32,
+    fontSize: 20,
     lineHeight: 38,
     fontWeight: '800',
     color: '#ffffff',

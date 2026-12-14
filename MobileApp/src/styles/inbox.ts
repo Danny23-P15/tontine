@@ -18,7 +18,7 @@ export const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 54,
+    paddingTop: 30,
     paddingBottom: 12,
     paddingHorizontal: 18,
     backgroundColor: BG,

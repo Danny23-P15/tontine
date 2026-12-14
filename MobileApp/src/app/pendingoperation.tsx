@@ -15,6 +15,8 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/app-text';
+import MainNavigation from '../components/main-navigation';
+import RequestDirectionTabs from '../components/request-direction-tabs';
 
 import { respondToOperation } from '@/services/operationService';
 import { respondToGroupCreation } from '../services/groupService';
@@ -223,9 +225,13 @@ const handleOpenOperation = (item: PendingNotification) => {
 
   if (loading) {
     return (
-      <View style={styles.center}>
+      <View style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ActivityIndicator size="large" color={DARK} />
+        <RequestDirectionTabs active="received" />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={DARK} />
+        </View>
+        <MainNavigation active="requests" />
       </View>
     );
   }
@@ -246,9 +252,11 @@ const handleOpenOperation = (item: PendingNotification) => {
             <Ionicons name="chevron-back" size={22} color={DARK} />
           </Pressable>
         </View>
-        <Text style={styles.topBarTitle}>Notifications</Text>
+        <Text style={styles.topBarTitle}>Mes demandes</Text>
         <View style={styles.topBarSide} />
       </View>
+
+      <RequestDirectionTabs active="received" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -266,10 +274,10 @@ const handleOpenOperation = (item: PendingNotification) => {
         {/* Bandeau vert */}
         <View style={styles.hero}>
           <View style={styles.heroCircle} />
-          <Text style={styles.heroEyebrow}>VOTRE ACTIVITÉ</Text>
-          <Text style={styles.heroTitle}>Restez au courant.</Text>
+          <Text style={styles.heroEyebrow}>DEMANDES REÇUES</Text>
+          <Text style={styles.heroTitle}>À traiter.</Text>
           <Text style={styles.heroSubtitle}>
-            Suivez les demandes, validations et activités de vos groupes.
+            Consulte les demandes qui te sont adressées et réponds-y.
           </Text>
         </View>
 
@@ -505,6 +513,7 @@ const handleOpenOperation = (item: PendingNotification) => {
           </KeyboardAvoidingView>
         </View>
       </Modal>
+      <MainNavigation active="requests" />
     </View>
   );
 }
@@ -523,7 +532,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 54,
+    paddingTop: 30,
     paddingBottom: 12,
     paddingHorizontal: 18,
     backgroundColor: BG,
@@ -549,7 +558,7 @@ const styles = StyleSheet.create({
 
   // ----- Hero -----
   hero: {
-    backgroundColor: LIME,
+    backgroundColor: '#000000',
     paddingHorizontal: 22,
     paddingTop: 30,
     paddingBottom: 34,
@@ -569,11 +578,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.2,
-    color: '#3f4a1f',
+    color: '#ffffff',
     marginBottom: 10,
   },
-  heroTitle: { fontSize: 32, fontWeight: '800', color: DARK, marginBottom: 10 },
-  heroSubtitle: { fontSize: 15, lineHeight: 22, color: '#3f4a1f', maxWidth: 280 },
+  heroTitle: { fontSize: 32, fontWeight: '800', color: '#ffffff', marginBottom: 10 },
+  heroSubtitle: { fontSize: 15, lineHeight: 22, color: '#ffffff', maxWidth: 280 },
 
   // ----- Compteur -----
   countRow: {

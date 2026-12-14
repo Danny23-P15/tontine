@@ -87,6 +87,8 @@ export default function GroupDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [distributionLoading, setDistributionLoading] = useState(false);
+  const [distributionConfirmVisible, setDistributionConfirmVisible] =
+    useState(false);
 
   // Solde
   const [balanceVisible, setBalanceVisible] = useState(false);
@@ -99,6 +101,8 @@ export default function GroupDetailScreen() {
 const [deletingGroup, setDeletingGroup] = useState(false);
 const [deleteReason, setDeleteReason] = useState('');
 const [reasonFocused, setReasonFocused] = useState(false);
+const [deleteGroupConfirmVisible, setDeleteGroupConfirmVisible] =
+  useState(false);
 
   // Feuille "Gérer le groupe"
   const [manageVisible, setManageVisible] = useState(false);
@@ -113,7 +117,11 @@ const [reasonFocused, setReasonFocused] = useState(false);
   const [validatorSearchError, setValidatorSearchError] = useState('');
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [addingValidator, setAddingValidator] = useState(false);
+  const [addValidatorConfirmVisible, setAddValidatorConfirmVisible] =
+    useState(false);
   const [memberToRemove, setMemberToRemove] = useState<Member | null>(null);
+  const [removeValidatorConfirmVisible, setRemoveValidatorConfirmVisible] =
+    useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [removingPhone, setRemovingPhone] = useState<string | null>(null);
 
@@ -165,45 +173,36 @@ const [reasonFocused, setReasonFocused] = useState(false);
   };
 
   const handleRequestDistribution = () => {
-    Alert.alert(
-      'Confirmer la distribution',
-      'Voulez-vous vraiment demander la distribution du solde entre les membres du groupe ? Cette opération nécessitera l’approbation du quorum.',
-      [
-        {
-          text: 'Annuler',
-          style: 'cancel',
-        },
-        {
-          text: 'Confirmer',
-          onPress: async () => {
-            try {
-              setDistributionLoading(true);
+    setDistributionConfirmVisible(true);
+  };
 
-              const response = await requestGroupDistribution(Number(id));
+  const confirmDistribution = async () => {
+    try {
+      setDistributionLoading(true);
 
-              Alert.alert(
-                'Demande envoyée',
-                response.message ||
-                  'La demande de distribution a été créée avec succès.'
-              );
+      const response = await requestGroupDistribution(Number(id));
 
-              await loadGroup();
-            } catch (error: any) {
-              console.error('Erreur de demande de distribution :', error);
+      setDistributionConfirmVisible(false);
+      Alert.alert(
+        'Demande envoyée',
+        response.message ||
+          'La demande de distribution a été créée avec succès.'
+      );
 
-              Alert.alert(
-                'Erreur',
-                error.response?.data?.error ||
-                  error.response?.data?.detail ||
-                  'Impossible de demander la distribution du solde.'
-              );
-            } finally {
-              setDistributionLoading(false);
-            }
-          },
-        },
-      ]
-    );
+      await loadGroup();
+    } catch (error: any) {
+      console.error('Erreur de demande de distribution :', error);
+
+      setDistributionConfirmVisible(false);
+      Alert.alert(
+        'Erreur',
+        error.response?.data?.error ||
+          error.response?.data?.detail ||
+          'Impossible de demander la distribution du solde.'
+      );
+    } finally {
+      setDistributionLoading(false);
+    }
   };
 
 const openManage = () => {
@@ -233,11 +232,13 @@ const closeManage = () => {
     const phone = validatorPhone.trim();
 
     if (!phone) {
+      setAddValidatorConfirmVisible(false);
       Alert.alert('Champ obligatoire', 'Saisis le numéro du validateur.');
       return;
     }
 
     if (!id || !group) {
+      setAddValidatorConfirmVisible(false);
       Alert.alert('Erreur', 'Le groupe est introuvable.');
       return;
     }
@@ -250,6 +251,7 @@ const closeManage = () => {
       setValidatorPhone('');
       setSelectedValidator(null);
       setValidatorSuggestions([]);
+      setAddValidatorConfirmVisible(false);
       Alert.alert(
         'Demande envoyée',
         result.detail ?? 'La demande d’ajout a été envoyée.',
@@ -267,14 +269,27 @@ const closeManage = () => {
         data?.validator_phone_number?.[0] ??
         'Impossible d’envoyer la demande.';
 
+      setAddValidatorConfirmVisible(false);
       Alert.alert('Erreur', message);
     } finally {
       setAddingValidator(false);
     }
   };
 
+  const openAddValidatorConfirmation = () => {
+    const phone = validatorPhone.trim();
+
+    if (!phone) {
+      Alert.alert('Champ obligatoire', 'Saisis le numéro du validateur.');
+      return;
+    }
+
+    setAddValidatorConfirmVisible(true);
+  };
+
   const handleRemoveValidator = async () => {
     if (!memberToRemove) {
+      setRemoveValidatorConfirmVisible(false);
       Alert.alert('Champ obligatoire', 'Sélectionne un membre à supprimer.');
       return;
     }
@@ -288,6 +303,7 @@ const closeManage = () => {
       );
 
       setMemberToRemove(null);
+      setRemoveValidatorConfirmVisible(false);
       Alert.alert(
         'Demande envoyée',
         result.detail ?? 'La demande de suppression a été envoyée.',
@@ -299,6 +315,7 @@ const closeManage = () => {
         err.response?.data ?? err.message
       );
 
+      setRemoveValidatorConfirmVisible(false);
       Alert.alert(
         'Erreur',
         err.response?.data?.detail ??
@@ -307,6 +324,15 @@ const closeManage = () => {
     } finally {
       setRemovingPhone(null);
     }
+  };
+
+  const openRemoveValidatorConfirmation = () => {
+    if (!memberToRemove) {
+      Alert.alert('Champ obligatoire', 'Sélectionne un membre à supprimer.');
+      return;
+    }
+
+    setRemoveValidatorConfirmVisible(true);
   };
 
 const handleDeleteGroup = () => {
@@ -319,49 +345,44 @@ const handleDeleteGroup = () => {
 
   if (!group || deletingGroup) return;
 
-  Alert.alert(
-    'Demander la suppression',
-    `Voulez-vous vraiment demander la suppression du groupe "${group.group_name}" ?`,
-    [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Confirmer',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            setDeletingGroup(true);
+  setDeleteGroupConfirmVisible(true);
+};
 
-            const result = await requestDeleteGroup(group.id, reason);
+const confirmDeleteGroup = async () => {
+  if (!group || deletingGroup) return;
 
-            setDeleteReason('');
-            Alert.alert(
-              'Demande envoyée',
-              result?.message ??
-                'La demande de suppression a été envoyée aux validateurs.',
-              [{ text: 'OK', onPress: () => setManageVisible(false) }]
-            );
+  try {
+    setDeletingGroup(true);
 
-            const updatedGroup = await getGroupDetail(group.id);
-            setGroup(updatedGroup);
-          } catch (error: any) {
-            console.error(
-              'Erreur de demande de suppression :',
-              error.response?.data ?? error.message
-            );
+    const result = await requestDeleteGroup(group.id, deleteReason.trim());
 
-            Alert.alert(
-              'Erreur',
-              error.response?.data?.message ??
-                error.response?.data?.detail ??
-                'Impossible d’envoyer la demande de suppression.'
-            );
-          } finally {
-            setDeletingGroup(false);
-          }
-        },
-      },
-    ]
-  );
+    setDeleteReason('');
+    setDeleteGroupConfirmVisible(false);
+    Alert.alert(
+      'Demande envoyée',
+      result?.message ??
+        'La demande de suppression a été envoyée aux validateurs.',
+      [{ text: 'OK', onPress: () => setManageVisible(false) }]
+    );
+
+    const updatedGroup = await getGroupDetail(group.id);
+    setGroup(updatedGroup);
+  } catch (error: any) {
+    console.error(
+      'Erreur de demande de suppression :',
+      error.response?.data ?? error.message
+    );
+
+    setDeleteGroupConfirmVisible(false);
+    Alert.alert(
+      'Erreur',
+      error.response?.data?.message ??
+        error.response?.data?.detail ??
+        'Impossible d’envoyer la demande de suppression.'
+    );
+  } finally {
+    setDeletingGroup(false);
+  }
 };
 
 useEffect(() => {
@@ -989,7 +1010,7 @@ const canDistribute =
 
                     <Pressable
                       style={[styles.submitButton, canSubmitAdd && styles.submitButtonActive]}
-                      onPress={handleAddValidator}
+                      onPress={openAddValidatorConfirmation}
                       disabled={!canSubmitAdd}
                     >
                       {addingValidator ? (
@@ -1069,7 +1090,7 @@ const canDistribute =
                         styles.submitButtonDangerOff,
                         canSubmitRemove && styles.submitButtonDanger,
                       ]}
-                      onPress={handleRemoveValidator}
+                      onPress={openRemoveValidatorConfirmation}
                       disabled={!canSubmitRemove}
                     >
                       {removingPhone ? (
@@ -1149,6 +1170,296 @@ const canDistribute =
               </ScrollView>
             </View>
           </KeyboardAvoidingView>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={distributionConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!distributionLoading) setDistributionConfirmVisible(false);
+        }}
+      >
+        <View style={styles.confirmOverlay}>
+          <BlurView
+            intensity={24}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (!distributionLoading) setDistributionConfirmVisible(false);
+              }}
+            />
+          </BlurView>
+
+          <View style={styles.confirmCard}>
+            <View style={styles.confirmIcon}>
+              <Ionicons name="git-compare-outline" size={28} color={DARK} />
+            </View>
+
+            <Text style={styles.confirmEyebrow}>CONFIRMATION</Text>
+            <Text style={styles.confirmTitle}>Distribuer le solde</Text>
+            <Text style={styles.confirmMessage}>
+              Voulez-vous vraiment demander la distribution du solde entre les
+              membres du groupe ? Cette opération nécessitera l’approbation du
+              quorum.
+            </Text>
+
+            <View style={styles.confirmActions}>
+              <Pressable
+                style={[styles.confirmCancelButton, distributionLoading && styles.disabled]}
+                onPress={() => setDistributionConfirmVisible(false)}
+                disabled={distributionLoading}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmCancelText}>Annuler</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.confirmPrimaryButton,
+                  distributionLoading && styles.disabled,
+                ]}
+                onPress={confirmDistribution}
+                disabled={distributionLoading}
+                accessibilityRole="button"
+              >
+                {distributionLoading ? (
+                  <ActivityIndicator size="small" color={DARK} />
+                ) : (
+                  <Text style={styles.confirmPrimaryText}>Confirmer</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={addValidatorConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!addingValidator) setAddValidatorConfirmVisible(false);
+        }}
+      >
+        <View style={styles.confirmOverlay}>
+          <BlurView
+            intensity={24}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (!addingValidator) setAddValidatorConfirmVisible(false);
+              }}
+            />
+          </BlurView>
+
+          <View style={styles.confirmCard}>
+            <View style={styles.confirmIcon}>
+              <Ionicons name="person-add-outline" size={28} color={DARK} />
+            </View>
+
+            <Text style={styles.confirmEyebrow}>CONFIRMATION</Text>
+            <Text style={styles.confirmTitle}>Confirmer votre demande</Text>
+            <Text style={styles.confirmMessage}>
+              Voulez-vous vraiment envoyer une demande d’ajout pour{' '}
+              <Text style={styles.confirmPhone}>
+                {selectedValidator?.full_name
+                  ? `${selectedValidator.full_name} (${validatorPhone.trim()})`
+                  : validatorPhone.trim()}
+              </Text>{' '}
+              au groupe ?
+            </Text>
+
+            <View style={styles.confirmActions}>
+              <Pressable
+                style={[
+                  styles.confirmCancelButton,
+                  addingValidator && styles.disabled,
+                ]}
+                onPress={() => setAddValidatorConfirmVisible(false)}
+                disabled={addingValidator}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmCancelText}>Annuler</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.confirmPrimaryButton,
+                  addingValidator && styles.disabled,
+                ]}
+                onPress={handleAddValidator}
+                disabled={addingValidator}
+                accessibilityRole="button"
+              >
+                {addingValidator ? (
+                  <ActivityIndicator size="small" color={DARK} />
+                ) : (
+                  <Text style={styles.confirmPrimaryText}>
+                    Confirmer l’envoi
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={removeValidatorConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!removingPhone) setRemoveValidatorConfirmVisible(false);
+        }}
+      >
+        <View style={styles.confirmOverlay}>
+          <BlurView
+            intensity={24}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (!removingPhone) setRemoveValidatorConfirmVisible(false);
+              }}
+            />
+          </BlurView>
+
+          <View style={styles.confirmCard}>
+            <View style={styles.confirmIconDanger}>
+              <Ionicons name="person-remove-outline" size={28} color="#ffffff" />
+            </View>
+
+            <Text style={styles.confirmEyebrow}>CONFIRMATION</Text>
+            <Text style={styles.confirmTitle}>Confirmer votre demande</Text>
+            <Text style={styles.confirmMessage}>
+              Voulez-vous vraiment envoyer une demande de suppression pour{' '}
+              <Text style={styles.confirmPhone}>
+                {memberToRemove
+                  ? `${memberToRemove.full_name} (${memberToRemove.phone_number})`
+                  : 'ce membre'}
+              </Text>{' '}
+              du groupe ?
+            </Text>
+
+            <View style={styles.confirmActions}>
+              <Pressable
+                style={[
+                  styles.confirmCancelButton,
+                  !!removingPhone && styles.disabled,
+                ]}
+                onPress={() => setRemoveValidatorConfirmVisible(false)}
+                disabled={!!removingPhone}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmCancelText}>Annuler</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.confirmPrimaryDangerButton,
+                  !!removingPhone && styles.disabled,
+                ]}
+                onPress={handleRemoveValidator}
+                disabled={!!removingPhone}
+                accessibilityRole="button"
+              >
+                {removingPhone ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.confirmPrimaryDangerText}>
+                    Confirmer l’envoi
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={deleteGroupConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!deletingGroup) setDeleteGroupConfirmVisible(false);
+        }}
+      >
+        <View style={styles.confirmOverlay}>
+          <BlurView
+            intensity={24}
+            tint="dark"
+            style={StyleSheet.absoluteFill}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => {
+                if (!deletingGroup) setDeleteGroupConfirmVisible(false);
+              }}
+            />
+          </BlurView>
+
+          <View style={styles.confirmCard}>
+            <View style={styles.confirmIconDanger}>
+              <Ionicons name="trash-outline" size={28} color="#ffffff" />
+            </View>
+
+            <Text style={styles.confirmEyebrow}>SUPPRESSION DU GROUPE</Text>
+            <Text style={styles.confirmTitle}>Confirmer votre demande</Text>
+            <Text style={styles.confirmMessage}>
+              Voulez-vous vraiment demander la suppression du groupe{' '}
+              <Text style={styles.confirmPhone}>{group.group_name}</Text> ?
+              Cette action devra être approuvée par les validateurs.
+            </Text>
+
+            <View style={styles.confirmReasonBox}>
+              <Text style={styles.confirmReasonLabel}>Motif</Text>
+              <Text style={styles.confirmReasonText}>
+                {deleteReason.trim()}
+              </Text>
+            </View>
+
+            <View style={styles.confirmActions}>
+              <Pressable
+                style={[
+                  styles.confirmCancelButton,
+                  deletingGroup && styles.disabled,
+                ]}
+                onPress={() => setDeleteGroupConfirmVisible(false)}
+                disabled={deletingGroup}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmCancelText}>Annuler</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.confirmPrimaryDangerButton,
+                  deletingGroup && styles.disabled,
+                ]}
+                onPress={confirmDeleteGroup}
+                disabled={deletingGroup}
+                accessibilityRole="button"
+              >
+                {deletingGroup ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <Text style={styles.confirmPrimaryDangerText}>
+                    Confirmer l’envoi
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
         </View>
       </Modal>
 

@@ -451,12 +451,47 @@ def _is_awaiting_response(n, phone_number, now) -> bool:
 
 
 def get_notification_inbox(user):
+    print("A. Début get_notification_inbox")
+
     now = timezone.now()
+
+    print("B. Avant récupération des notifications")
+
     notifications = list(
         Notification.objects.filter(
             recipient_phone_number=user.phone_number
         ).order_by("-created_at")
     )
+
+    print("C. Notifications récupérées :", len(notifications))
+
+    results = []
+
+    for n in notifications:
+        print("D. Traitement notification :", n.id)
+
+        awaiting = _is_awaiting_response(
+            n, user.phone_number, now
+        )
+
+        print("E. Vérification terminée :", n.id)
+
+        results.append({
+            "id": n.id,
+            "title": n.title,
+            "message": n.message,
+            "created_at": n.created_at,
+            "source_type": n.source_type,
+            "source_reference": n.source_reference,
+            "action_required": n.action_required,
+            "action_type": n.action_type,
+            "available_actions": n.available_actions,
+            "awaiting_response": awaiting,
+            "is_read": n.is_read,
+            "payload": n.payload,
+        })
+
+    print("F. Fin get_notification_inbox")
 
     return {
         "count": len(notifications),

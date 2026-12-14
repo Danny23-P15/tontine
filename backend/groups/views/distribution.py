@@ -2,7 +2,7 @@ from rest_framework.views import APIView, Response
 from rest_framework.permissions import IsAuthenticated
 from groups.serializers import RespondToGroupDistributionSerializer
 from groups.services.distribution import respond_to_group_distribution, request_group_distribution
-from validation.models import ValidationGroup
+from groups.models import ValidationGroup
 from rest_framework import status
 
 class RequestGroupDistributionAPIView(APIView):
@@ -86,3 +86,4 @@ class RespondToGroupDistributionAPIView(APIView):
             status=status.HTTP_200_OK
         )
 
+    

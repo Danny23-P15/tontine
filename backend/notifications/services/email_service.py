@@ -1,38 +1,26 @@
-# notifications/services/email_service.py
-from django.core.mail import send_mail
-from django.conf import settings
-from django.template.loader import render_to_string
-from django.core.mail import EmailMultiAlternatives
-import logging
+import threading
 
-logger = logging.getLogger(__name__)
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
 
 
 def send_templated_email(subject, template_name, context, recipients):
-    """
-    Envoie un email avec template HTML.
-    """
-    
-    try:
-        html_content = render_to_string(template_name, context)
-        
-        # Vérifier que DEFAULT_FROM_EMAIL est configuré
-        from_email = settings.DEFAULT_FROM_EMAIL
-        if not from_email:
-            from_email = 'noreply@tontine.com'
-        
-        email = EmailMultiAlternatives(
-            subject=subject,
-            body="Une nouvelle opération nécessite votre attention.",
-            from_email=from_email,
-            to=recipients if isinstance(recipients, list) else [recipients],
-        )
+    if not recipients:
+        return 0
 
-        email.attach_alternative(html_content, "text/html")
-        email.send()
-        
-        return True
-        
-    except Exception as e:
-        logger.error(f"Erreur lors de l'envoi de l'email: {e}")
-        return False
+    html_content = render_to_string(template_name, context)
+    email = EmailMultiAlternatives(
+        subject=subject,
+        body=html_content,
+        to=recipients,
+    )
+    email.content_subtype = "html"
+    return email.send(fail_silently=False)
+
+
+def send_templated_email_async(subject, template_name, context, recipients):
+    threading.Thread(
+        target=send_templated_email,
+        args=(subject, template_name, context, recipients),
+        daemon=True,
+    ).start()

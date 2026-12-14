@@ -179,26 +179,6 @@ useEffect(() => {
         )}
       </View>
 
-      {/* Raccourcis */}
-      <View style={styles.shortcuts}>
-        <Pressable
-          style={styles.shortcut}
-          onPress={() => router.push('/pendingoperation')}
-          accessibilityRole="button"
-        >
-          <Ionicons name="notifications-outline" size={18} color="#111827" />
-          <Text style={styles.shortcutText}>Notifications</Text>
-        </Pressable>
-        <Pressable
-          style={styles.shortcut}
-          onPress={() => router.push('/operations/initiated')}
-          accessibilityRole="button"
-        >
-          <Ionicons name="swap-horizontal-outline" size={18} color="#111827" />
-          <Text style={styles.shortcutText}>Mes opérations</Text>
-        </Pressable>
-      </View>
-
       {/* Titre de section */}
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionLabel}>ENSEMBLE</Text>

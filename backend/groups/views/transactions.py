@@ -4,7 +4,7 @@ from decimal import Decimal
 from django.shortcuts import get_object_or_404
 
 from groups.services.receipt_service import generate_receipt
-from validation.models import ValidationGroup
+from groups.models import ValidationGroup
 
 from groups.models import GroupMembership, Operation, OperationStatus, OperationType, Transaction
 from groups.services.operation_service import request_transaction

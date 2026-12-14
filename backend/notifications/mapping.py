@@ -79,7 +79,7 @@ OPERATION_NOTIFICATION_MAP = {
         "recipients": ["initiator", "validators"],
         "title": "Validateur ajouté",
         "message": (
-            "{validator_phone} a été ajouté au groupe « {group_name} »."
+            "{full_name}, {validator_phone} a été ajouté au groupe {group_name}."
         ),
         "actionable": False,
     },
@@ -100,7 +100,7 @@ OPERATION_NOTIFICATION_MAP = {
         "recipients": ["initiator", "validators"],
         "title": "Validateur supprimé",
         "message": (
-            "{validator_phone} a été supprimé du groupe « {group_name} »."
+            "{full_name}, {validator_phone} a été supprimé du groupe {group_name}."
         ),
         "actionable": False,
     },

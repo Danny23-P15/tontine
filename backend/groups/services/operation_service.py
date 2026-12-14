@@ -12,7 +12,7 @@ from notifications.services.operation_notifications import notify_operation_stat
 from notifications.constants import OperationEvent
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from notifications.services.email_service import send_templated_email
+from notifications.services.email_service import send_templated_email_async
 from datetime import datetime, timedelta, timezone as dt_timezone
 from groups.services.distribution import prepare_group_distribution
 
@@ -181,7 +181,7 @@ def request_add_validator(
             }
 
             # 📧 Envoi après commit
-            transaction.on_commit(lambda: send_templated_email(
+            transaction.on_commit(lambda: send_templated_email_async(
                 subject="Nouvelle demande d'ajout de validateur",
                 template_name="validator_addition_requested.html",
                 context=context,
@@ -266,7 +266,7 @@ def request_remove_validator(
                 }
 
                 # 📧 Envoi après commit
-                transaction.on_commit(lambda: send_templated_email(
+                transaction.on_commit(lambda: send_templated_email_async(
                     subject="Demande de suppression de validateur",
                     template_name="validator_removal_requested.html",
                     context=context,
@@ -379,7 +379,7 @@ def create_delete_group_operation(
                 "reference": operation.reference,
             }
 
-            send_templated_email(
+            send_templated_email_async(
                 subject="Demande de suppression de validateur",
                 template_name="validator_removal_requested.html",
                 context=context,
@@ -618,7 +618,7 @@ def request_transaction(
         }
 
         # 📧 Envoi après commit
-        transaction.on_commit(lambda: send_templated_email(
+        transaction.on_commit(lambda: send_templated_email_async(
             subject="Nouvelle transaction à valider",
             template_name="operation_created.html",
             context=context,
