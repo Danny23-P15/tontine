@@ -16,6 +16,14 @@ export type PendingNotification = {
   context?: Record<string, unknown>;
 };
 
+export type InvitedValidator = {
+  phone_number: string;
+  full_name: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
+  rejection_reason: string | null;
+  responded_at: string | null;
+};
+
 export const getPendingNotifications = async () => {
   const response = await api.get('notifications/pending/');
   return response.data as {
@@ -39,11 +47,12 @@ export type PendingRequestDetail = {
   initiated_at: string;
   expires_at: string;
   status: string;
-  details: {
+    details: {
     temp_group_id?: number;
     quorum?: number;
     validators_required?: number;
     validators_accepted?: number;
+    validators?: InvitedValidator[];
   };
 };
 
@@ -54,4 +63,7 @@ export const getPendingRequestDetail = async (
     `notifications/pending/${encodeURIComponent(requestId)}/`
   );
   return response.data;
+
+  
 };
+

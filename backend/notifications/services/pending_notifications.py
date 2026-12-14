@@ -1,3 +1,4 @@
+from django.contrib.auth import validators
 from django.utils import timezone
 
 
@@ -71,7 +72,7 @@ def get_pending_notifications(user):
             "context": {
                 "group_name": temp_group.group_name,
                 "initiator_phone": temp_group.initiator_phone_number,
-                "validators_required": temp_group.validators.count(),
+                "validators_required": operation.group.quorum,
                 "validators_accepted": accepted_count
             }
         })
@@ -340,6 +341,32 @@ def get_pending_notification_detail(user, request_id):
             phone_number=temp_group.initiator_phone_number
         ).values("phone_number", "full_name").first()
 
+        # Tous les invités et leur réponse
+        invited = list(temp_group.validators.order_by("id"))
+        names = dict(
+            User.objects.filter(
+                phone_number__in=[v.phone_number for v in invited]
+            ).values_list("phone_number", "full_name")
+        )
+
+        def _status(v):
+            if v.has_accepted is True:
+                return "ACCEPTED"
+            if v.has_accepted is False:
+                return "REJECTED"
+            return "PENDING"
+
+        validators = [
+            {
+                "phone_number": v.phone_number,
+                "full_name": names.get(v.phone_number),
+                "status": _status(v),
+                "rejection_reason": v.rejection_reason,
+                "responded_at": v.responded_at,
+            }
+            for v in invited
+        ]
+
         return {
             "id": request_id,
             "request_type": "GROUP_CREATION_REQUEST",
@@ -356,7 +383,8 @@ def get_pending_notification_detail(user, request_id):
             "details": {
                 "quorum": temp_group.quorum,
                 "validators_required": temp_group.validators.count(),
-                "validators_accepted": accepted_count
+                "validators_accepted": accepted_count,
+                "validators": validators,
             }
         }
 

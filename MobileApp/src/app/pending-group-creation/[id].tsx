@@ -23,6 +23,28 @@ import {
   getPendingRequestDetail,
   type PendingRequestDetail,
 } from '../../services/notificationService';
+import { useAuth } from '../../context/AuthContext';
+import type { InvitedValidator } from '../../services/notificationService';
+
+const AVATAR_COLORS = [
+  { bg: '#DCFCE7', fg: '#15803D' },
+  { bg: '#E0E7FF', fg: '#4338CA' },
+  { bg: '#FFEDD5', fg: '#C2410C' },
+  { bg: '#FCE7F3', fg: '#BE185D' },
+  { bg: '#CFFAFE', fg: '#0E7490' },
+];
+
+const STATUS_UI = {
+  ACCEPTED: { label: 'A accepté', fg: '#16A34A', bg: '#DCFCE7', icon: 'checkmark-circle' },
+  REJECTED: { label: 'A refusé', fg: '#DC2626', bg: '#FEE2E2', icon: 'close-circle' },
+  PENDING: { label: 'En attente', fg: '#B45309', bg: '#FEF3C7', icon: 'time' },
+} as const;
+
+const getInitials = (v: InvitedValidator) => {
+  const parts = (v.full_name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return v.phone_number.slice(-2);
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+};
 
 const INK = '#111827';
 const WHITE = '#FFFFFF';
@@ -45,7 +67,7 @@ const formatDate = (value: string | null) => {
 export default function PendingGroupCreationScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-
+  const { user } = useAuth();
   const [detail, setDetail] = useState<PendingRequestDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -163,6 +185,7 @@ export default function PendingGroupCreationScreen() {
   }
 
   const { details } = detail;
+  const invited = details.validators ?? [];
   const initiatorLabel = detail.initiator.full_name
     ? `${detail.initiator.full_name}\n${detail.initiator.phone_number}`
     : detail.initiator.phone_number;
@@ -241,6 +264,67 @@ export default function PendingGroupCreationScreen() {
             En acceptant, tu deviens validateur de ce groupe. Le groupe n’est créé
             que si tous les validateurs acceptent ; un seul refus annule la demande.
           </Text>
+
+          {invited.length > 0 && (
+            <>
+              <View style={styles.sectionHeaderRow}>
+                <View>
+                  <Text style={styles.eyebrow}>Décisions</Text>
+                  <Text style={styles.sectionTitle}>Utilisateurs invités</Text>
+                </View>
+                <View style={styles.countBadge}>
+                  <Text style={styles.countBadgeText}>{invited.length}</Text>
+                </View>
+              </View>
+
+              <View style={styles.card}>
+                {invited.map((v, index) => {
+                  const ui = STATUS_UI[v.status];
+                  const avatar = AVATAR_COLORS[index % AVATAR_COLORS.length];
+                  const isLast = index === invited.length - 1;
+                  const isMe = v.phone_number === user?.phone_number;
+
+                  return (
+                    <View
+                      key={v.phone_number}
+                      style={[styles.validatorRow, isLast && styles.noBorder]}
+                    >
+                      <View style={[styles.avatar, { backgroundColor: avatar.bg }]}>
+                        <Text style={[styles.avatarText, { color: avatar.fg }]}>
+                          {getInitials(v)}
+                        </Text>
+                      </View>
+
+                      <View style={styles.validatorInfo}>
+                        <Text style={styles.validatorName} numberOfLines={1}>
+                          {(v.full_name ?? v.phone_number) + (isMe ? ' (vous)' : '')}
+                        </Text>
+                        {v.full_name && (
+                          <Text style={styles.validatorDate}>{v.phone_number}</Text>
+                        )}
+                        {v.rejection_reason ? (
+                          <Text style={styles.rejectionReason} numberOfLines={2}>
+                            Motif : {v.rejection_reason}
+                          </Text>
+                        ) : v.responded_at ? (
+                          <Text style={styles.validatorDate}>
+                            {formatDate(v.responded_at)}
+                          </Text>
+                        ) : null}
+                      </View>
+
+                      <View style={[styles.pill, { backgroundColor: ui.bg }]}>
+                        <Ionicons name={ui.icon} size={13} color={ui.fg} />
+                        <Text style={[styles.pillText, { color: ui.fg }]}>
+                          {ui.label}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          )}
 
           {isExpired ? (
             <View style={[styles.card, styles.noticeCard]}>
