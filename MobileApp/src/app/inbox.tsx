@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { styles } from '@/styles/inbox';
+import { useAuth } from '../context/AuthContext';
 import {
   ActivityIndicator,
   FlatList,
@@ -87,6 +88,7 @@ export default function InboxScreen() {
   const [error, setError] = useState('');
   const [unreadAlerts, setUnreadAlerts] = useState(0);
 const [totalAlerts, setTotalAlerts] = useState(0);
+const { user } = useAuth();
 
   const loadNotifications = useCallback(async (isRefresh = false) => {
     try {
@@ -155,9 +157,16 @@ const openNotification = (item: NotificationItem) => {
     return;
   }
 
-  if (item.action_type === 'VALIDATE_GROUP_CREATION') {
-    router.push('/pendingoperation');
+if (item.action_type === 'VALIDATE_GROUP_CREATION') {
+  const tempGroupId = item.payload?.temp_group_id;
+
+  if (tempGroupId && user) {
+    router.push({
+      pathname: '/pending-group-creation/[id]',
+      params: { id: `temp-group-${tempGroupId}-to-${user.phone_number}` },
+    });
   }
+}
 };
 
   const renderNotification = ({

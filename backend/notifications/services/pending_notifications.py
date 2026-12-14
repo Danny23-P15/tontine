@@ -417,6 +417,7 @@ def get_pending_notification_detail(user, request_id):
             "details": {
                 "payload": operation.payload,
                 "validators_required": operation.group.quorum,
+                "validators_required": temp_group.validators.count(),
                 "validators_accepted": accepted_count
             }
         }

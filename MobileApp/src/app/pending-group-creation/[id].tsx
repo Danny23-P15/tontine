@@ -1,0 +1,375 @@
+import { Text, TextInput } from '@/components/app-text';
+import { styles } from '@/styles/pendingrequest';
+import { Ionicons } from '@expo/vector-icons';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { respondToGroupCreation } from '../../services/groupService';
+import {
+  getPendingRequestDetail,
+  type PendingRequestDetail,
+} from '../../services/notificationService';
+
+const INK = '#111827';
+const WHITE = '#FFFFFF';
+const MUTED = '#94A3B8';
+
+const formatDate = (value: string | null) => {
+  if (!value) return 'Non disponible';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date inconnue';
+  return `${date.toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })} à ${date.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })}`;
+};
+
+export default function PendingGroupCreationScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+
+  const [detail, setDetail] = useState<PendingRequestDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const [responding, setResponding] = useState(false);
+  const [rejectVisible, setRejectVisible] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
+
+  const load = useCallback(
+    async (refresh = false) => {
+      if (!id) return;
+      try {
+        if (refresh) setRefreshing(true);
+        else setLoading(true);
+        setError('');
+        setDetail(await getPendingRequestDetail(id));
+      } catch (err: any) {
+        setDetail(null);
+        setError(
+          err?.response?.status === 404
+            ? 'Cette demande n’existe plus : elle a déjà reçu une réponse, a été annulée ou a expiré.'
+            : 'Impossible de charger les détails de la demande.'
+        );
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [id]
+  );
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  // L'identifiant du groupe temporaire : fourni par l'API, sinon extrait de l'id "temp-group-12-to-034..."
+  const tempGroupId =
+    detail?.details.temp_group_id ??
+    Number(/^temp-group-(\d+)-to-/.exec(id ?? '')?.[1]);
+
+  const isExpired = detail
+    ? new Date(detail.expires_at).getTime() <= Date.now()
+    : false;
+
+  const submit = async (accept: boolean, reason?: string) => {
+    if (responding) return;
+
+    if (!Number.isFinite(tempGroupId)) {
+      Alert.alert('Erreur', 'Identifiant de la demande introuvable.');
+      return;
+    }
+
+    if (!accept && !reason?.trim()) {
+      setRejectionReason('');
+      setRejectVisible(true);
+      return;
+    }
+
+    try {
+      setResponding(true);
+      const result = await respondToGroupCreation(
+        tempGroupId,
+        accept,
+        reason?.trim()
+      );
+      setRejectVisible(false);
+      setRejectionReason('');
+
+      Alert.alert(
+        accept ? 'Réponse envoyée' : 'Demande refusée',
+        result?.message ??
+          (accept
+            ? 'Ton acceptation a été enregistrée.'
+            : 'Ton refus a été enregistré.'),
+        [{ text: 'OK', onPress: () => router.back() }]
+      );
+    } catch (err: any) {
+      const data = err?.response?.data;
+      Alert.alert(
+        'Erreur',
+        data?.message ??
+          data?.detail ??
+          data?.rejection_reason?.[0] ??
+          'Impossible d’envoyer ta réponse.'
+      );
+    } finally {
+      setResponding(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ActivityIndicator size="large" color={INK} />
+        <Text style={styles.loadingText}>Chargement des détails...</Text>
+      </View>
+    );
+  }
+
+  if (error || !detail) {
+    return (
+      <View style={styles.center}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Text style={styles.errorText}>{error || 'Demande introuvable.'}</Text>
+        <Text style={styles.retryText} onPress={() => load()}>
+          Réessayer
+        </Text>
+        <Text style={styles.backText} onPress={() => router.back()}>
+          Retour
+        </Text>
+      </View>
+    );
+  }
+
+  const { details } = detail;
+  const initiatorLabel = detail.initiator.full_name
+    ? `${detail.initiator.full_name}\n${detail.initiator.phone_number}`
+    : detail.initiator.phone_number;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <View style={styles.navBar}>
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={styles.backButton}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          <Ionicons name="chevron-back" size={22} color={INK} />
+        </TouchableOpacity>
+        <Text style={styles.navTitle}>Création de groupe</Text>
+        <View style={styles.backButton} />
+      </View>
+
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />
+        }
+      >
+        {/* Hero */}
+        <View style={styles.hero}>
+          <View style={styles.heroIcon}>
+            <Ionicons name="people-outline" size={26} color={WHITE} />
+          </View>
+          <View style={styles.heroTexts}>
+            <Text style={styles.heroSubtitle}>Demande de création de groupe</Text>
+            <Text style={styles.heroTitle} numberOfLines={2}>
+              {detail.group.name}
+            </Text>
+            <View
+              style={[
+                styles.heroBadge,
+                { backgroundColor: isExpired ? '#E2E8F0' : '#FEF3C7' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.heroBadgeText,
+                  { color: isExpired ? '#64748B' : '#B45309' },
+                ]}
+              >
+                {isExpired ? 'Expirée' : 'En attente de ta réponse'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.body}>
+          <Text style={styles.eyebrow}>Informations</Text>
+          <Text style={styles.sectionTitle}>À propos de la demande</Text>
+
+          <View style={styles.card}>
+            <InfoRow label="Nom du groupe" value={detail.group.name} />
+            <InfoRow label="Initiateur" value={initiatorLabel} />
+            <InfoRow label="Quorum" value={String(details.quorum ?? '-')} />
+            <InfoRow
+              label="Validations reçues"
+              value={`${details.validators_accepted ?? 0} / ${
+                details.validators_required ?? '-'
+              }`}
+            />
+            <InfoRow label="Initiée le" value={formatDate(detail.initiated_at)} />
+            <InfoRow label="Expire le" value={formatDate(detail.expires_at)} last />
+          </View>
+
+          <Text style={styles.footnote}>
+            En acceptant, tu deviens validateur de ce groupe. Le groupe n’est créé
+            que si tous les validateurs acceptent ; un seul refus annule la demande.
+          </Text>
+
+          {isExpired ? (
+            <View style={[styles.card, styles.noticeCard]}>
+              <View style={[styles.noticeIcon, { backgroundColor: '#64748B' }]}>
+                <Ionicons name="lock-closed-outline" size={18} color={WHITE} />
+              </View>
+              <View style={styles.noticeTexts}>
+                <Text style={styles.noticeTitle}>Demande expirée</Text>
+                <Text style={styles.noticeText}>
+                  Tu ne peux plus répondre à cette demande.
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.responseActions}>
+              <Pressable
+                style={[
+                  styles.responseButton,
+                  styles.acceptResponseButton,
+                  responding && styles.responseButtonDisabled,
+                ]}
+                onPress={() => submit(true)}
+                disabled={responding}
+                accessibilityRole="button"
+                accessibilityLabel="Accepter la demande"
+              >
+                {responding ? (
+                  <ActivityIndicator size="small" color={WHITE} />
+                ) : (
+                  <Text style={styles.acceptResponseText}>Accepter</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.responseButton,
+                  styles.rejectResponseButton,
+                  responding && styles.responseButtonDisabled,
+                ]}
+                onPress={() => submit(false)}
+                disabled={responding}
+                accessibilityRole="button"
+                accessibilityLabel="Refuser la demande"
+              >
+                <Text style={styles.rejectResponseText}>Refuser</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Motif du refus */}
+      <Modal
+        visible={rejectVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!responding) setRejectVisible(false);
+        }}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => {
+              if (!responding) setRejectVisible(false);
+            }}
+          />
+          <View style={styles.rejectSheet}>
+            <Text style={styles.rejectSheetTitle}>Motif du refus</Text>
+            <TextInput
+              style={styles.rejectInput}
+              value={rejectionReason}
+              onChangeText={setRejectionReason}
+              placeholder="Explique brièvement ton refus..."
+              placeholderTextColor={MUTED}
+              multiline
+              textAlignVertical="top"
+              maxLength={500}
+              editable={!responding}
+            />
+            <Text style={styles.characterCount}>{rejectionReason.length}/500</Text>
+            <View style={styles.rejectActions}>
+              <Pressable
+                style={[styles.rejectAction, styles.cancelAction]}
+                onPress={() => setRejectVisible(false)}
+                disabled={responding}
+              >
+                <Text style={styles.cancelActionText}>Annuler</Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.rejectAction,
+                  styles.confirmAction,
+                  (!rejectionReason.trim() || responding) &&
+                    styles.responseButtonDisabled,
+                ]}
+                onPress={() => submit(false, rejectionReason)}
+                disabled={!rejectionReason.trim() || responding}
+              >
+                {responding ? (
+                  <ActivityIndicator size="small" color={WHITE} />
+                ) : (
+                  <Text style={styles.confirmActionText}>Confirmer le refus</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+function InfoRow({
+  label,
+  value,
+  last = false,
+}: {
+  label: string;
+  value: string;
+  last?: boolean;
+}) {
+  return (
+    <View style={[styles.infoRow, last && styles.noBorder]}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
+  );
+}

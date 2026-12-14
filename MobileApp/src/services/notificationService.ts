@@ -29,3 +29,29 @@ export const getNotificationInbox = async () => {
   return response.data;
 }
 
+export type PendingRequestDetail = {
+  id: string;
+  request_type: string;
+  operation_type: string;
+  operation_type_display: string;
+  group: { id: number | null; name: string };
+  initiator: { phone_number: string; full_name: string | null };
+  initiated_at: string;
+  expires_at: string;
+  status: string;
+  details: {
+    temp_group_id?: number;
+    quorum?: number;
+    validators_required?: number;
+    validators_accepted?: number;
+  };
+};
+
+export const getPendingRequestDetail = async (
+  requestId: string
+): Promise<PendingRequestDetail> => {
+  const response = await api.get(
+    `notifications/pending/${encodeURIComponent(requestId)}/`
+  );
+  return response.data;
+};

@@ -99,8 +99,11 @@ export default function NotificationsScreen() {
 
 
 const handleOpenOperation = (item: PendingNotification) => {
-  // Une demande de création de groupe n'est pas une opération classique.
   if (item.type === 'GROUP_CREATION_REQUEST') {
+    router.push({
+      pathname: '/pending-group-creation/[id]',
+      params: { id: String(item.id) },
+    });
     return;
   }
 
@@ -313,22 +316,33 @@ const handleOpenOperation = (item: PendingNotification) => {
               const initials = getInitials(groupName);
               const processing = processingId === item.id;
 
-              const reference = item.action?.payload?.reference ?? item.reference;
-              const canOpen = typeof reference === 'string' || typeof reference === 'number';
+const isGroupCreation = item.type === 'GROUP_CREATION_REQUEST';
+const reference = item.action?.payload?.reference ?? item.reference;
+const canOpen =
+  isGroupCreation ||
+  typeof reference === 'string' ||
+  typeof reference === 'number';
 
-              const openOperation = () => {
-                if (!canOpen) return;
-                router.push({
-                  pathname: '/pending-request/[reference]',
-                  params: {
-                    reference: String(reference),
-                    operationId:
-                      typeof item.action?.payload?.operation_id === 'number'
-                        ? String(item.action.payload.operation_id)
-                        : '',
-                  },
-                });
-              };
+const openOperation = () => {
+  if (!canOpen) return;
+  if (isGroupCreation) {
+    router.push({
+      pathname: '/pending-group-creation/[id]',
+      params: { id: String(item.id) },
+    });
+    return;
+  }
+  router.push({
+    pathname: '/pending-request/[reference]',
+    params: {
+      reference: String(reference),
+      operationId:
+        typeof item.action?.payload?.operation_id === 'number'
+          ? String(item.action.payload.operation_id)
+          : '',
+    },
+  });
+};
 
               return (
                 <View
@@ -352,22 +366,11 @@ const handleOpenOperation = (item: PendingNotification) => {
                     </View>
 
                     <View style={styles.rowBody}>
-                    <Pressable
-  onPress={() => handleOpenOperation(item)}
-  disabled={
-    item.type === 'GROUP_CREATION_REQUEST' ||
-    !item.action
-  }
->
-  <Text style={styles.title}>{item.title}</Text>
-  <Text style={styles.message}>{item.message}</Text>
-
-  {item.type !== 'GROUP_CREATION_REQUEST' && item.action && (
-    <Text style={styles.detail}>
-      Voir les détails →
-    </Text>
-  )}
-</Pressable>
+                      <Pressable onPress={() => handleOpenOperation(item)} disabled={!item.action}>
+                        <Text style={styles.title}>{item.title}</Text>
+                        <Text style={styles.message}>{item.message}</Text>
+                        {item.action && <Text style={styles.detail}>Voir les détails →</Text>}
+                      </Pressable>
                       {!!groupName && <Text style={styles.detail}>Groupe : {groupName}</Text>}
                       <Text style={styles.date}>{formatRelativeDate(item.created_at)}</Text>
                     </View>
