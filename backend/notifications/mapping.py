@@ -75,11 +75,11 @@ OPERATION_NOTIFICATION_MAP = {
     },
 
     OperationEvent.VALIDATOR_ADDED: {
-        "source_type": NotificationSourceType.GROUP,
+        "source_type": NotificationSourceType.OPERATION,
         "recipients": ["initiator", "validators"],
         "title": "Validateur ajouté",
         "message": (
-            "{full_name}, {validator_phone} a été ajouté au groupe {group_name}."
+            "{full_name} ({validator_phone}) a été ajouté au groupe {group_name}."
         ),
         "actionable": False,
     },
@@ -90,7 +90,7 @@ OPERATION_NOTIFICATION_MAP = {
         "title": "Ajout de validateur refusé",
         "message": (
             "L’ajout du validateur {validator_phone} au groupe "
-            "« {group_name} » a été refusé."
+            "{group_name} a été refusé."
         ),
         "actionable": False,
     },
@@ -100,7 +100,7 @@ OPERATION_NOTIFICATION_MAP = {
         "recipients": ["initiator", "validators"],
         "title": "Validateur supprimé",
         "message": (
-            "{full_name}, {validator_phone} a été supprimé du groupe {group_name}."
+            "{full_name} ({validator_phone}) a été supprimé du groupe {group_name}."
         ),
         "actionable": False,
     },

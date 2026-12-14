@@ -3,6 +3,7 @@ from notifications.services.notification_service import notify
 from groups.models import *
 from notifications.constants import OperationEvent
 from notifications.services.recipients import initiator_only, validators_only
+from core.models import User
 
 
 from notifications.mapping import OPERATION_NOTIFICATION_MAP
@@ -125,9 +126,16 @@ def notify_operation_status(
     else:
         group_name = None
 
+    full_name = None
+    if actor_phone:
+        full_name = User.objects.filter(
+            phone_number=actor_phone
+        ).values_list("full_name", flat=True).first()
+
     context = {
         "group_name": group_name,
         "validator_phone": actor_phone,
+        "full_name": full_name or actor_phone,
     }
 
     # si la source est une opération et contient un payload JSON, on expose

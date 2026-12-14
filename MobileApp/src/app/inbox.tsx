@@ -192,7 +192,7 @@ return (
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.message}>{item.message}</Text>
       {item.awaiting_response && (
-        <Text style={styles.actionHint}>Réponse attendue →</Text>
+        <Text style={styles.actionHint}>Réponse attendue</Text>
       )}
       <Text style={styles.date}>{formatRelativeDate(item.created_at)}</Text>
     </View>
