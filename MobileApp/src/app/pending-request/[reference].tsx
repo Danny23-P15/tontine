@@ -1,3 +1,4 @@
+import { Text, TextInput } from '@/components/app-text';
 import { styles } from '@/styles/pendingrequest';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,7 +14,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Text, TextInput } from '@/components/app-text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { downloadReceipt, openReceipt } from '../../services/receiptService';
 
@@ -158,7 +158,7 @@ useEffect(() => {
   const statusLabel = (status: string) => {
     const labels: Record<string, string> = {
       PENDING: 'En attente',
-      COMPLETED: 'Terminée',
+      COMPLETED: 'Approuvée',
       REJECTED: 'Refusée',
       EXPIRED: 'Expirée',
       CANCELLED: 'Annulée',

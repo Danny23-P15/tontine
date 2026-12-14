@@ -24,7 +24,7 @@ const DATE_FILTERS: { value: DateFilter; label: string }[] = [
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'En attente',
-  COMPLETED: 'Terminée',
+  COMPLETED: 'Approuvée',
   APPROVED: 'Approuvée',
   REJECTED: 'Refusée',
   CANCELLED: 'Annulée',
