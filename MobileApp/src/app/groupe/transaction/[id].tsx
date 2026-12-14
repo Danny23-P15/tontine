@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +30,7 @@ export default function TransactionScreen() {
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState<Field>(null);
+  const [successReference, setSuccessReference] = useState<string | null>(null);
 
   const parsedAmount = Number(amount.replace(',', '.'));
   const amountValid = amount.trim().length > 0 && Number.isFinite(parsedAmount) && parsedAmount > 0;
@@ -72,11 +74,7 @@ export default function TransactionScreen() {
         reason.trim()
       );
 
-      Alert.alert(
-        'Demande envoyée',
-        `Ta demande a été enregistrée.\nRéférence : ${result.reference}`,
-        [{ text: 'OK', onPress: () => router.back() }]
-      );
+      setSuccessReference(result.reference);
     } catch (error: any) {
       console.error(
         'Erreur de transaction :',
@@ -205,6 +203,40 @@ export default function TransactionScreen() {
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+
+      <Modal
+        visible={successReference !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+      >
+        <View style={styles.successOverlay}>
+          <View style={styles.successCard} accessibilityViewIsModal>
+            <View style={styles.successIcon}>
+              <Ionicons name="checkmark-circle" size={36} color="#15803d" />
+            </View>
+            <Text style={styles.successEyebrow}>TRANSACTION</Text>
+            <Text style={styles.successTitle}>Demande envoyée</Text>
+            <Text style={styles.successMessage}>
+              Ta demande a été enregistrée et transmise aux validateurs du
+              groupe.
+            </Text>
+            <View style={styles.successReferenceBox}>
+              <Text style={styles.successReferenceLabel}>RÉFÉRENCE</Text>
+              <Text style={styles.successReferenceValue}>
+                {successReference}
+              </Text>
+            </View>
+            <Pressable
+              style={styles.successButton}
+              onPress={() => router.back()}
+              accessibilityRole="button"
+            >
+              <Text style={styles.successButtonText}>Retour au groupe</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -280,4 +312,91 @@ const styles = StyleSheet.create({
   },
   submitButtonActive: { backgroundColor: '#000000' },
   submitButtonText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
+  successOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    backgroundColor: 'rgba(17, 24, 39, 0.62)',
+  },
+  successCard: {
+    width: '100%',
+    maxWidth: 420,
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingTop: 28,
+    paddingBottom: 24,
+    elevation: 10,
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  successIcon: {
+    width: 68,
+    height: 68,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#dcfce7',
+    marginBottom: 16,
+  },
+  successEyebrow: {
+    color: '#15803d',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  successTitle: {
+    color: DARK,
+    fontSize: 23,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  successMessage: {
+    color: '#6b7280',
+    fontSize: 14,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  successReferenceBox: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    backgroundColor: '#f3f4f6',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    marginTop: 20,
+  },
+  successReferenceLabel: {
+    color: '#6b7280',
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  successReferenceValue: {
+    color: DARK,
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  successButton: {
+    alignSelf: 'stretch',
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: DARK,
+    borderRadius: 15,
+    marginTop: 22,
+  },
+  successButtonText: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
 });

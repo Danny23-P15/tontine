@@ -176,7 +176,13 @@ export default function CreerGroupeScreen() {
       />
 
       {/* Arrière-plan flouté : toucher pour fermer */}
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill}>
+      <BlurView
+        // blurTarget={groupListBlurTargetRef}
+        blurMethod="dimezisBlurView"
+        intensity={40}
+        tint="dark"
+        style={StyleSheet.absoluteFill}
+      >
         <Pressable style={StyleSheet.absoluteFill} onPress={close} />
       </BlurView>
 

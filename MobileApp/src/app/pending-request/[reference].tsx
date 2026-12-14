@@ -57,6 +57,11 @@ export default function OperationDetailScreen() {
   const [responding, setResponding] = useState(false);
   const [rejectVisible, setRejectVisible] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [responseConfirmation, setResponseConfirmation] = useState<{
+    accepted: boolean;
+    title: string;
+    message: string;
+  } | null>(null);
   const { reference, operationId } = useLocalSearchParams<{
     reference: string;
     operationId?: string;
@@ -344,13 +349,15 @@ useEffect(() => {
       );
       setRejectVisible(false);
       setRejectionReason('');
-      Alert.alert(
-        accept ? 'Réponse envoyée' : 'Demande refusée',
-        result?.message ??
+      setResponseConfirmation({
+        accepted: accept,
+        title: accept ? 'Réponse envoyée' : 'Demande refusée',
+        message:
+          result?.message ??
           (accept
             ? 'Votre acceptation a été enregistrée.'
-            : 'Votre refus a été enregistré.')
-      );
+            : 'Votre refus a été enregistré.'),
+      });
       await loadOperation(true);
     } catch (err: any) {
       Alert.alert(
@@ -596,62 +603,125 @@ useEffect(() => {
       </ScrollView>
 
       <Modal
-        visible={rejectVisible}
+        visible={rejectVisible || responseConfirmation !== null}
         transparent
         animationType="slide"
         onRequestClose={() => {
-          if (!responding) setRejectVisible(false);
+          if (responseConfirmation) {
+            setResponseConfirmation(null);
+          } else if (!responding) {
+            setRejectVisible(false);
+          }
         }}
       >
-        <View style={styles.modalBackdrop}>
+        <View
+          style={[
+            styles.modalBackdrop,
+            responseConfirmation && styles.responseConfirmationOverlay,
+          ]}
+        >
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => {
-              if (!responding) setRejectVisible(false);
+              if (responseConfirmation) {
+                setResponseConfirmation(null);
+              } else if (!responding) {
+                setRejectVisible(false);
+              }
             }}
           />
-          <View style={styles.rejectSheet}>
-            <Text style={styles.rejectSheetTitle}>Motif du refus</Text>
-            <TextInput
-              style={styles.rejectInput}
-              value={rejectionReason}
-              onChangeText={setRejectionReason}
-              placeholder="Expliquez brièvement votre refus..."
-              placeholderTextColor={COLORS.muted}
-              multiline
-              textAlignVertical="top"
-              maxLength={500}
-              editable={!responding}
-            />
-            <Text style={styles.characterCount}>
-              {rejectionReason.length}/500
-            </Text>
-            <View style={styles.rejectActions}>
-              <Pressable
-                style={[styles.rejectAction, styles.cancelAction]}
-                onPress={() => setRejectVisible(false)}
-                disabled={responding}
+          {responseConfirmation ? (
+            <View
+              style={styles.responseConfirmationCard}
+              accessibilityViewIsModal
+            >
+              <View
+                style={[
+                  styles.responseConfirmationIcon,
+                  {
+                    backgroundColor: responseConfirmation.accepted
+                      ? COLORS.greenBg
+                      : COLORS.redBg,
+                  },
+                ]}
               >
-                <Text style={styles.cancelActionText}>Annuler</Text>
-              </Pressable>
+                <Ionicons
+                  name={
+                    responseConfirmation.accepted
+                      ? 'checkmark-circle'
+                      : 'close-circle'
+                  }
+                  size={34}
+                  color={
+                    responseConfirmation.accepted ? COLORS.green : COLORS.red
+                  }
+                />
+              </View>
+              <Text style={styles.responseConfirmationTitle}>
+                {responseConfirmation.title}
+              </Text>
+              <Text style={styles.responseConfirmationMessage}>
+                {responseConfirmation.message}
+              </Text>
               <Pressable
                 style={[
-                  styles.rejectAction,
-                  styles.confirmAction,
-                  (!rejectionReason.trim() || responding) &&
-                    styles.responseButtonDisabled,
+                  styles.responseConfirmationButton,
+                  {
+                    backgroundColor: responseConfirmation.accepted
+                      ? COLORS.ink
+                      : COLORS.red,
+                  },
                 ]}
-                onPress={() => handleResponse(false, rejectionReason)}
-                disabled={!rejectionReason.trim() || responding}
+                onPress={() => setResponseConfirmation(null)}
+                accessibilityRole="button"
               >
-                {responding ? (
-                  <ActivityIndicator size="small" color={COLORS.white} />
-                ) : (
-                  <Text style={styles.confirmActionText}>Confirmer le refus</Text>
-                )}
+                <Text style={styles.responseConfirmationButtonText}>Fermer</Text>
               </Pressable>
             </View>
-          </View>
+          ) : (
+            <View style={styles.rejectSheet}>
+              <Text style={styles.rejectSheetTitle}>Motif du refus</Text>
+              <TextInput
+                style={styles.rejectInput}
+                value={rejectionReason}
+                onChangeText={setRejectionReason}
+                placeholder="Expliquez brièvement votre refus..."
+                placeholderTextColor={COLORS.muted}
+                multiline
+                textAlignVertical="top"
+                maxLength={500}
+                editable={!responding}
+              />
+              <Text style={styles.characterCount}>
+                {rejectionReason.length}/500
+              </Text>
+              <View style={styles.rejectActions}>
+                <Pressable
+                  style={[styles.rejectAction, styles.cancelAction]}
+                  onPress={() => setRejectVisible(false)}
+                  disabled={responding}
+                >
+                  <Text style={styles.cancelActionText}>Annuler</Text>
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.rejectAction,
+                    styles.confirmAction,
+                    (!rejectionReason.trim() || responding) &&
+                      styles.responseButtonDisabled,
+                  ]}
+                  onPress={() => handleResponse(false, rejectionReason)}
+                  disabled={!rejectionReason.trim() || responding}
+                >
+                  {responding ? (
+                    <ActivityIndicator size="small" color={COLORS.white} />
+                  ) : (
+                    <Text style={styles.confirmActionText}>Confirmer le refus</Text>
+                  )}
+                </Pressable>
+              </View>
+            </View>
+          )}
         </View>
       </Modal>
     </SafeAreaView>
