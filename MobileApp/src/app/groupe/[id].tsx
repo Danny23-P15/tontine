@@ -1,6 +1,8 @@
 import { styles } from '@/styles/groupId';
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
+import { BlurView, BlurTargetView  } from 'expo-blur';
+import { useRef, type ComponentRef } from 'react';
+
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -63,6 +65,7 @@ const LIME = '#F6C300';
 const DARK = '#111827';
 const BG = '#f6f5f0';
 
+
 // Couleurs des avatars, alternées d'un membre à l'autre
 const AVATAR_COLORS = [
   { bg: '#e3f5b8', fg: '#4d7c0f' },
@@ -82,7 +85,7 @@ const getInitials = (fullName?: string) => {
 
 export default function GroupDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-
+  const blurTargetRef = useRef<ComponentRef<typeof BlurTargetView> | null>(null);
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -554,6 +557,7 @@ const canDistribute =
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
+    <BlurTargetView ref={blurTargetRef} style={{ flex: 1 }}>
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -858,25 +862,29 @@ const canDistribute =
         
         
       </ScrollView>
+          </BlurTargetView>
+
 
       {/* ===== Feuille "Gérer le groupe" ===== */}
-      <Modal
-        visible={manageVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={closeManage}
-      >
-        <View style={styles.sheetRoot}>
-          {/* Arrière-plan flouté : toucher pour fermer */}
-          <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={closeManage} />
-          </BlurView>
+{manageVisible && (
+  <View style={[StyleSheet.absoluteFill, styles.sheetRoot]}>
+    {/* Fond flouté : toucher pour fermer */}
+    <BlurView
+      blurTarget={blurTargetRef}
+      blurMethod="dimezisBlurView"
+      intensity={40}
+      tint="dark"
+      style={StyleSheet.absoluteFill}
+    >
+      <Pressable style={StyleSheet.absoluteFill} onPress={closeManage} />
+    </BlurView>
 
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            style={styles.sheetWrapper}
-            pointerEvents="box-none"
-          >
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={styles.sheetWrapper}
+      pointerEvents="box-none"
+    >
+
             <View style={styles.sheet}>
               <View style={styles.handle} />
 
@@ -1171,7 +1179,7 @@ const canDistribute =
             </View>
           </KeyboardAvoidingView>
         </View>
-      </Modal>
+      )}
 
       <Modal
         visible={distributionConfirmVisible}
