@@ -17,7 +17,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
 import { respondToGroupCreation } from '../../services/groupService';
 import {
   getPendingRequestDetail,
@@ -76,10 +75,10 @@ export default function PendingGroupCreationScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
-
   const [responding, setResponding] = useState(false);
   const [rejectVisible, setRejectVisible] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [answered, setAnswered] = useState(false);
   const [sendConfirmation, setSendConfirmation] = useState<{
     accepted: boolean;
     reason?: string;
@@ -159,7 +158,7 @@ export default function PendingGroupCreationScreen() {
             ? 'Ton acceptation a été enregistrée.'
             : 'Ton refus a été enregistré.'),
       });
-      await load(true);
+      setAnswered(true);
     } catch (err: any) {
       const data = err?.response?.data;
       Alert.alert(
@@ -251,7 +250,7 @@ export default function PendingGroupCreationScreen() {
                   { color: isExpired ? '#64748B' : '#B45309' },
                 ]}
               >
-                {isExpired ? 'Expirée' : 'En attente de ta réponse'}
+                {answered ? null : isExpired ? 'Expirée' : 'En attente de ta réponse'}
               </Text>
             </View>
           </View>
@@ -341,7 +340,7 @@ export default function PendingGroupCreationScreen() {
             </>
           )}
 
-          {isExpired ? (
+          {answered ? null : isExpired ? (
             <View style={[styles.card, styles.noticeCard]}>
               <View style={[styles.noticeIcon, { backgroundColor: '#64748B' }]}>
                 <Ionicons name="lock-closed-outline" size={18} color={WHITE} />
