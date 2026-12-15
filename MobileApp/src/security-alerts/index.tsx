@@ -190,7 +190,7 @@ export default function SecurityAlertsScreen() {
           <Ionicons name="warning-outline" size={26} color="#b45309" />
         </View>
 
-          <Text style={styles.heroTitle}>Opérations{'\n'}inhabituelles</Text>
+          <Text style={styles.heroTitle}>Opérations{'\n'}inhabituelles / anomalies</Text>
           <Text style={styles.heroSubtitle}>
             Consultez les transactions signalées et le motif de chaque alerte.
           </Text>
