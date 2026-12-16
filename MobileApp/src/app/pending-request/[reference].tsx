@@ -290,7 +290,6 @@ useEffect(() => {
         fg: COLORS.blue,
         bg: COLORS.blueBg,
         title: 'Votre réponse est attendue',
-        text: 'Répondez depuis vos notifications en attente.',
       };
     }
     return {

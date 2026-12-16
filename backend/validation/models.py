@@ -55,10 +55,7 @@ class GroupValidator(models.Model):
 
 
 class GroupCreationValidation(models.Model):
-    """
-    Permet de suivre l'état final de la création du groupe
-    (ex: tous les validateurs doivent valider)
-    """
+
     group = models.OneToOneField(ValidationGroup, on_delete=models.CASCADE, related_name="creation_status")
     is_fully_validated = models.BooleanField(default=False)
     validated_at = models.DateTimeField(null=True, blank=True)
